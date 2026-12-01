@@ -441,6 +441,49 @@ const settledWindowBackground = (app, expected, role = "main") =>
  */
 const settingsPlainEdge = async (settings) =>
   (await readAppliedTokens(settings, ["--sidebar"]))["--sidebar"].toLowerCase();
+
+/**
+ * The Settings window once BOTH halves have reached `mode`: its document wears
+ * the mode, and its native edge equals that document's `--sidebar`.
+ *
+ * The two halves move at different moments, and in the order opposite to the
+ * workbench-only `settledWindowBackground` above. A mode picked in Settings
+ * is a pointer-origin change, so Settings eases it: the token swap runs inside
+ * the view transition's update callback, at the window's next rendering
+ * opportunity, while the store records the first-paint hint — which is what
+ * repaints the native edge — synchronously (`stores/theme.ts` `repaint`). So
+ * the native edge can already be in the new mode while the document still
+ * computes the old mode's `--sidebar`. Reading the token once and then waiting
+ * for the edge to match it pinned the edge to the PREVIOUS mode's grey for as
+ * long as that read raced the crossfade (VC-1258). Not visible to a user: the
+ * document covers the whole edge while it crossfades.
+ *
+ * So the token is re-read on every poll, and the wait also requires the
+ * document's mode, so a document still in the old mode never satisfies it.
+ */
+async function settledSettingsEdge(app, settings, mode) {
+  const other = mode === "light" ? "dark" : "light";
+  const read = async () => ({
+    mode: await readMode(settings),
+    plainEdge: await settingsPlainEdge(settings),
+    edge: await readWindowBackground(app, "settings"),
+  });
+  const settled = (state) =>
+    state.mode.classes.includes(mode) &&
+    !state.mode.classes.includes(other) &&
+    state.mode.colorScheme === mode &&
+    state.edge === state.plainEdge;
+  return waitUntil(
+    `the Settings document and edge → ${mode}`,
+    async () => {
+      const state = await read();
+      return settled(state) ? state : null;
+    },
+    { timeout: 6000 },
+  )
+    .catch(() => read())
+    .then((state) => ({ ...state, settled: settled(state) }));
+}
 const canvasPreview = (settings) =>
   settings
     .locator('[aria-label="Edit canvas"]')
@@ -997,8 +1040,7 @@ try {
     // every paint, so this waits on the round trip rather than sampling it —
     // and in doing so also proves that write reaches main.
     const windowBg = await settledWindowBackground(app, fill);
-    const plainEdge = await settingsPlainEdge(settings);
-    const settingsWindowBg = await settledWindowBackground(app, plainEdge, "settings");
+    const settingsEdge = await settledSettingsEdge(app, settings, "dark");
     return {
       // Both halves: the window IS the fill, AND the fill is genuinely not the
       // card rung — with a canvas armed those differ deliberately, and a check
@@ -1008,9 +1050,9 @@ try {
         fill === BASE_FILL.dark &&
         windowBg === fill &&
         windowBg !== background &&
-        settingsWindowBg === plainEdge &&
-        plainEdge !== fill,
-      detail: `main=${windowBg} settings=${settingsWindowBg} fill=${fill} --background=${background}`,
+        settingsEdge.settled &&
+        settingsEdge.plainEdge !== fill,
+      detail: `main=${windowBg} settings=${settingsEdge.edge} settings --sidebar=${settingsEdge.plainEdge} settings mode=${JSON.stringify(settingsEdge.mode)} fill=${fill} --background=${background}`,
     };
   });
 
@@ -1070,16 +1112,15 @@ try {
     ]);
     const fill = baseFillOf(canvas);
     const windowBg = await settledWindowBackground(app, fill);
-    const plainEdge = await settingsPlainEdge(settings);
-    const settingsWindowBg = await settledWindowBackground(app, plainEdge, "settings");
+    const settingsEdge = await settledSettingsEdge(app, settings, "light");
     return {
       ok:
         fill === BASE_FILL.light &&
         windowBg === fill &&
         windowBg !== background &&
-        settingsWindowBg === plainEdge &&
-        plainEdge !== fill,
-      detail: `main=${windowBg} settings=${settingsWindowBg} fill=${fill} --background=${background}`,
+        settingsEdge.settled &&
+        settingsEdge.plainEdge !== fill,
+      detail: `main=${windowBg} settings=${settingsEdge.edge} settings --sidebar=${settingsEdge.plainEdge} settings mode=${JSON.stringify(settingsEdge.mode)} fill=${fill} --background=${background}`,
     };
   });
 
