@@ -9,7 +9,8 @@
  *   2. ⌘Q (`app.quit()`, the same `before-quit` the menu's Quit raises) mid-
  *      turn: the process stays, every window is gone, menu-bar mode holds.
  *   3. The turn completes with no window, and the host then drains and exits
- *      on its own: exit 0 (menu-bar residency is "quit when done").
+ *      on its own (menu-bar residency is "quit when done"): exit 0, or the
+ *      app's own exit-watch SIGKILL of a lingering native teardown (VC-652).
  *   4. Relaunching the same profile shows the finished turn: the ledger has
  *      `turn.completed` for it and no `turn.interrupted`, and the transcript
  *      renders the reply that was written while no window existed.
@@ -36,6 +37,7 @@ import {
   closeAppBounded,
   createRunner,
   ensurePiAuthInto,
+  exitWatchRecord,
   goToBoard,
   HOME_TAB_STRIP,
   launch,
@@ -43,9 +45,11 @@ import {
   makeScratch,
   openNewChatTab,
   PI_TURN_BUDGET_MS,
+  quitEndedByApp,
   readSeededProjects,
   seedDefaultModel,
   seedProjects,
+  settleExitWatch,
   stopButton,
   tabStrip,
   waitForChildExit,
@@ -95,6 +99,13 @@ async function main() {
   await ensurePiAuthInto(fakeHome);
   const app = await launch({ dbPath, userDataDir, extraEnv: { ...ENV, HOME: fakeHome } });
   const child = app.process();
+  // Main's log, both streams: the drain-exit's exit line says how it ended (check 3).
+  let output = "";
+  const capture = (chunk) => {
+    output = `${output}${chunk}`.slice(-64000);
+  };
+  child.stdout?.on("data", capture);
+  child.stderr?.on("data", capture);
   let projectId = null;
   let sessionId = null;
   try {
@@ -150,13 +161,31 @@ async function main() {
       };
     });
 
-    await attempt(3, "the turn finishes windowless, then the host drains and exits 0", async () => {
-      const exit = await waitForChildExit(child, "drain-then-exit after the turn", {
-        timeout: PI_TURN_BUDGET_MS,
-        interval: 500,
-      });
-      return { ok: exit.code === 0, detail: `exit=${exit.code} signal=${exit.signal ?? "none"}` };
-    });
+    await attempt(
+      3,
+      "the turn finishes windowless, then the host drains and exits by itself",
+      async () => {
+        const exit = await waitForChildExit(child, "drain-then-exit after the turn", {
+          timeout: PI_TURN_BUDGET_MS,
+          interval: 500,
+        });
+        // The exit watch writes into the profile once the process is gone (VC-652).
+        await settleExitWatch(child.pid);
+        // Exit 0, or the app's exit watch ending a native teardown that outlived
+        // the exit by 5 s: its exit line was arming one and its record for this
+        // pid says it killed it. Any other signal is not the drain's exit.
+        const ended = quitEndedByApp(
+          { kind: "natural-after-close", pid: child.pid, exit, closeFailures: [] },
+          output,
+          { userDataDir },
+        );
+        const watch = exitWatchRecord(userDataDir, child.pid);
+        return {
+          ok: ended,
+          detail: `exit=${exit.code} signal=${exit.signal ?? "none"} endedByApp=${ended} watch=${JSON.stringify(watch)}`,
+        };
+      },
+    );
   } finally {
     if (!childHasExited(child)) await closeAppBounded(app).catch(() => {});
   }
