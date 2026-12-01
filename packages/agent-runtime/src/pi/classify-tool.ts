@@ -22,7 +22,7 @@
  */
 
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
-import type { JsonValue } from "@earendil-works/chord";
+import type { JsonValue } from "@earendil-works/chord/json";
 import { Type, type TSchema } from "typebox";
 import {
   DECISION_LIMITS,

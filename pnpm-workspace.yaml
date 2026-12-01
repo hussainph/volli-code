@@ -84,9 +84,13 @@ minimumReleaseAgeExclude:
 overrides:
   vite: "catalog:"
   # Keep the reviewed Pi family aligned despite upstream's caret ranges.
-  "@earendil-works/pi-ai@^1": "1.5.0"
-  "@earendil-works/pi-telemetry@^1": "1.5.0"
-  "@earendil-works/chord@^1": "1.5.0"
+  "@earendil-works/pi-ai@^1": "1.7.0"
+  "@earendil-works/pi-telemetry@^1": "1.7.0"
+  "@earendil-works/chord@^1": "1.7.0"
+  # The VC-497 Durable spike (bench/pi-durable, dev-only) is written against
+  # pi-durable 1.0.0, which imports `copyJson`/`replicatedState` from Chord's
+  # root; Chord 1.7 moved them. Keep that spike on the last Chord it ran with.
+  "@earendil-works/pi-durable@1.0.0>@earendil-works/chord": "1.5.0"
   # VC-963: Monaco pins DOMPurify exactly; 3.4.17 fixes GHSA-cg2g-xh64-v4q7,
   # GHSA-mrv2-3pqr-j5jr and GHSA-c6gr-qvv4-5v3f. Remove when Monaco's
   # dependency is patched. Its embedded sanitizer is separate (VC-600).
@@ -97,8 +101,17 @@ overrides:
   "@anthropic-ai/sandbox-runtime@0.0.81>zod": "4.6.7"
   # VC-963: Miniflare's exact pin cannot float to the content-encoding/EventSource/
   # SRI fixes (GHSA-xjj6-f33q-929c, GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472).
-  # Remove once the pinned Miniflare declares undici >=7.30.1.
-  "miniflare@5.20261012.1-beta>undici": "7.30.1"
+  # VC-1265: 7.30.2 adds the redirect-cache, credential-stripping, cache-replay
+  # and SRI fixes (GHSA-mqg3-3v4r-cm32, GHSA-7xg3-fphp-28hg, GHSA-5rm8-gv32-r954,
+  # GHSA-9v6h-8rgp-m69f, GHSA-3g9m-rv3r-w5w2, GHSA-r4pc-4jcp-7pqc).
+  # Remove once the pinned Miniflare declares undici >=7.30.2.
+  "miniflare@5.20261012.1-beta>undici": "7.30.2"
+  # VC-1265: the same six advisories on the 7.x and 8.x lines (jsdom, openai's
+  # peer, Electron's fetcher). Pi 1.6 took 8.12.4 for its CLI only; the Pi
+  # packages Volli consumes carry no undici. Remove once every parent's range
+  # floor reaches the patched release.
+  "undici@>=7 <7.30.2": "7.30.2"
+  "undici@>=8 <8.12.4": "8.12.4"
   # VC-963: Ajv's ^3.0.1 range permits this patch, but the lock otherwise retains
   # the vulnerable URI normalization. Remove after Ajv requires >=3.1.9.
   "fast-uri@<3.1.9": "3.1.9"
@@ -154,13 +167,10 @@ packageExtensions:
 
 patchedDependencies:
   "@dnd-kit/core@6.3.1": patches/@dnd-kit__core@6.3.1.patch
-  # Anthropic OAuth requires a recent Claude Code identity (pi#11969).
-  # Remove once the pinned release advertises 2.1.321 or newer.
-  "@earendil-works/pi-ai@1.5.0": patches/@earendil-works__pi-ai@1.5.0.patch
   # Configurable output/call/return/error bounds (VC-471), Pi 1.0 declaration
   # rendering for frozen Sessions, and host initialization before VM lockdown.
   # Upstream's fixed output caps do not replace these per-run limits.
-  "@earendil-works/pi-codemode@1.5.0": patches/@earendil-works__pi-codemode@1.5.0.patch
+  "@earendil-works/pi-codemode@1.7.0": patches/@earendil-works__pi-codemode@1.7.0.patch
 
 peerDependencyRules:
   allowAny:

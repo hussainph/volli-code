@@ -32,12 +32,13 @@ import {
   type MessageEntry,
   type Session,
 } from "./harness-session";
-import { type JsonValue } from "@earendil-works/chord";
+import { type JsonValue } from "@earendil-works/chord/json";
 import { Agent } from "@earendil-works/pi-agent-core";
 import { subscribeTimed, timedTools, type PiMainSpan } from "./main-span";
 import { JsonlSessionRepo } from "./harness-session";
 import { NodeExecutionEnv, type ExecutionEnv } from "./harness-env";
 import {
+  cleanupSessionResources,
   getSupportedThinkingLevels,
   lazyStream,
   type AssistantMessage,
@@ -4658,6 +4659,10 @@ async function attachSession(
         stopWatchingResume?.();
         stopWatchingResume = undefined;
         streamSupervisor.dispose();
+        // Pi keeps per-session provider state keyed by the id its requests
+        // carry (Anthropic message threads, the Codex WebSocket). Release it
+        // with the attachment; a later attachment starts a fresh thread.
+        cleanupSessionResources(sidecarMetadata.id);
         // Cleanup runs on an uncancellable context on purpose: this is the
         // path taken precisely when the attachment's own signal has aborted,
         // and cancellation must not be able to stop the release of what it

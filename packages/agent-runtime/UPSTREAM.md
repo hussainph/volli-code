@@ -6,7 +6,7 @@ Pi, consumed from npm.
 - Repository: https://github.com/earendil-works/pi
 - Previously `badlogic/pi-mono`, published under the `@mariozechner/*` npm scope.
   Both are stale — the current packages are `@earendil-works/*`.
-- Pinned releases: `pi-agent-core`, `pi-ai` and `pi-codemode` at `1.5.0`.
+- Pinned releases: `pi-agent-core`, `pi-ai` and `pi-codemode` at `1.7.0`.
   Keep these aligned on every bump.
 - Node floor: `>=22.19.0`. ESM only.
 
@@ -14,12 +14,12 @@ Pi, consumed from npm.
 
 Direct dependencies, pinned exactly:
 
-- `@earendil-works/pi-agent-core` `1.5.0` — only `Agent`, the agent loop
+- `@earendil-works/pi-agent-core` `1.7.0` — only `Agent`, the agent loop
   (including `runToolCall`) and their types. The removed harness is owned
   locally; see `src/pi/vendor/pi-harness/README.md`.
-- `@earendil-works/pi-ai` `1.5.0` — model catalog, provider streams, and
+- `@earendil-works/pi-ai` `1.7.0` — model catalog, provider streams, and
   message types
-- `@earendil-works/pi-codemode` `1.5.0` (VC-471) — the Code Mode sandbox: a
+- `@earendil-works/pi-codemode` `1.7.0` (VC-471) — the Code Mode sandbox: a
   QuickJS VM (WebAssembly, from its one dependency `quickjs-wasi` 3.6.2, MIT) in
   a worker per run, whose only capability is calling the tools it is handed.
   Standalone: no Pi dependency and no Pi extension API. Used through
@@ -29,13 +29,18 @@ Direct dependencies, pinned exactly:
   `pi-agent-core`. Volli's layer over it is `src/codemode/`.
 
 `@earendil-works/chord` and `@earendil-works/pi-telemetry` are now direct,
-exact-pinned `1.5.0` dependencies for the owned compatibility modules.
-Cancellation uses chord's `Context`, `BACKGROUND_CONTEXT` and `withAbortSignal`.
+exact-pinned `1.7.0` dependencies for the owned compatibility modules.
+Cancellation uses chord's `Context`, `BACKGROUND_CONTEXT` and `withAbortSignal`
+(`/context`); `JsonValue` comes from `/json` since Chord 1.5.1 made v2 its root.
 Telemetry remains a no-op in this embedding: no exporter or network code is
 added. `diff@8.0.4` and `typebox@1.3.27` are exact baseline dependencies of the
 copied edit/tool contracts. The coding-agent TUI, client and protocol packages
 remain absent. `@earendil-works/pi-durable@1.0.0` remains a development-only benchmark
-dependency, not an executor. Desktop and host-core exact-pin `pi-mcp@1.5.0`.
+dependency, not an executor: the VC-497 spike in `bench/pi-durable` is written
+against 1.0.0 (`watchEvents`, untagged tool and compaction results), which
+1.5–1.6.1 removed or reshaped. A scoped override keeps that one package on
+Chord 1.5.0, since Chord 1.7's root no longer exports the `copyJson` and
+`replicatedState` it imports. Desktop and host-core exact-pin `pi-mcp@1.7.0`.
 
 ## Process sandbox runtime
 
@@ -68,20 +73,10 @@ path; and record any policy or API divergence here before bumping the pin.
 
 ## Local patches
 
-Two Pi patches are declared in `pnpm-workspace.yaml` and stored in
+One Pi patch is declared in `pnpm-workspace.yaml` and stored in
 `patches/` at the repo root:
 
-- `@earendil-works/pi-ai@1.5.0` — raises the Anthropic OAuth Claude Code
-  identity from `2.1.280` to `2.1.321` in `dist/api/anthropic-messages.js`
-  and its source map's embedded TypeScript. No declaration carries the constant.
-  Subscription requests for Claude Fable 5.2 require at least `2.1.290`
-  ([upstream issue #11969](https://github.com/earendil-works/pi/issues/11969),
-  [closed, unmerged fix #11970](https://github.com/earendil-works/pi/pull/11970)).
-  Remove this patch once a pinned upstream release advertises `2.1.321` or
-  newer; `src/pi/anthropic-oauth.test.ts` captures the outgoing request through
-  Pi's real Anthropic SDK to guard the identity. This does not add Fable 5.2
-  to the model catalog.
-- `@earendil-works/pi-codemode@1.5.0` — retains configurable
+- `@earendil-works/pi-codemode@1.7.0` — retains configurable
   `maxOutputChars` and `maxCallChars`. Upstream added fixed output caps in
   1.0.1, but they do not replace Volli's lower per-run limit or its call,
   return-value and error bounds. Host/VM bounds
@@ -91,6 +86,12 @@ Two Pi patches are declared in `pnpm-workspace.yaml` and stored in
   lone UTF-16 surrogates, then serializes once; it does not repeatedly encode
   near-limit message/stack strings. Defaults and failure text remain identical.
   `src/codemode/tool.test.ts` covers each bound and the host/worker path.
+
+The `pi-ai` Claude Code identity patch (pi#11969: subscription requests for
+Claude Fable 5.2 need at least `2.1.290`; the patch advertised `2.1.321`) is
+dropped at 1.7: upstream 1.5.2 ships `2.1.322`. `src/pi/anthropic-oauth.test.ts`
+still captures the outgoing request through Pi's real Anthropic SDK and fails if
+a later pin advertises less than `2.1.321`.
 
 The VC-1074 streaming-argument patch is dropped at 1.5: upstream now uses an
 incremental `StreamingJsonParser`/`ToolCallArgumentsStream` for every provider,
@@ -358,6 +359,60 @@ Chord and telemetry. This is the published release, not upstream main.
 - **Replay:** the owned 0.99.2 harness and sidecar codecs remain the source of
   compatibility, not a new upstream harness. Frozen-surface baseline fixtures
   are not regenerated. No model-catalog entry for Fable 5.2 is added here.
+
+## The 1.7 bump (VC-1265)
+
+Audited the release-tag changelogs after 1.5.0 through 1.7.0 for
+[AI](https://github.com/earendil-works/pi/blob/v1.7.0/packages/ai/CHANGELOG.md),
+[agent-core](https://github.com/earendil-works/pi/blob/v1.7.0/packages/agent/CHANGELOG.md),
+[codemode](https://github.com/earendil-works/pi/blob/v1.7.0/packages/codemode/CHANGELOG.md),
+[MCP](https://github.com/earendil-works/pi/blob/v1.7.0/packages/mcp/CHANGELOG.md),
+[Chord](https://github.com/earendil-works/pi/blob/v1.7.0/packages/chord/CHANGELOG.md)
+and the coding agent's release notes, plus a diff of the published tarballs.
+
+- **Catalog:** GPT-6.2 Sol and Astra join `openai`, `openai-codex` and Azure
+  (under Volli's durable `azure-openai-responses` id). Neither offers `off`;
+  only Codex offers `minimal`, which it sends as `low`. Context windows: OpenAI
+  272K for both, Codex 500K Sol and 272K Astra, Azure 1.05M. Volli derives
+  levels and windows from the catalog (`getSupportedThinkingLevels`), hardcodes
+  no default model, and `models.test.ts` pins these entries. Upstream's new
+  per-provider defaults (GPT-6.2 Sol; GLM 5.3 on Cloudflare) are coding-agent
+  defaults Volli does not read. Radius image/classifier entries join the
+  generated catalog; Model Access stays chat-only.
+- **Anthropic message threads:** 1.5.1 added them, so this is Volli's first
+  pin with them. Requests that carry a `sessionId` and cache retention to
+  `api.anthropic.com` (API key or subscription) send only the new messages
+  after the first reply of a thread, and fall back to the full request when an
+  earlier message, the system prompt, tools or settings changed (compaction,
+  model or tool changes). Summary requests keep `cacheRetention: "none"` and do
+  not thread. Pi keeps per-session state for threads and the Codex WebSocket;
+  an attachment's `close()` now calls `cleanupSessionResources` for its id.
+- **`onResponse`** also fires for HTTP error responses and retried attempts.
+  Both Volli consumers (stop-detail capture and usage-window headers) are
+  idempotent per response, and a 429's usage headers now reach the meter.
+- **OpenAI reasoning diagnostics:** `openai_input_transformations` diagnostics
+  on assistant messages are withheld by `safeProviderMessage`, as other
+  non-Anthropic diagnostics are, so the sidecar shape is unchanged.
+- **Agent loop:** calls skipped by an abort mid-batch now get an "Operation
+  aborted" result from Pi itself, so no call is left unanswered in history.
+- **Code Mode:** declarations for valid schemas render byte-identically; only a
+  malformed `$ref` escape, which threw on 1.5.0, now renders as `unknown`.
+  `console.*` prints `NaN`/`Infinity` instead of `null`. The codemode patch
+  re-applies with offsets only; `models.generateImages()` is coding-agent API
+  that Volli's Code Mode does not expose.
+- **Chord:** v2 became the root at 1.5.1. Volli's imports moved to the
+  `/context` and `/json` subpaths, which carry the same types.
+- **MCP:** string-echoed request ids now match their responses, and large
+  Streamable HTTP SSE events parse in linear time.
+- **Not applicable:** coding-agent changes, which Volli does not depend on:
+  the `find` tool's path patterns (Volli exposes no `find`), the removed
+  install telemetry settings, extension `render()` arrays and the TUI.
+- **`undici`:** the Pi packages Volli consumes carry no `undici`; 1.6's 8.12.4
+  bump is the CLI's. Volli's own copies (jsdom, openai's optional peer,
+  Electron's fetcher, Miniflare) are raised to 8.12.4 and 7.30.2 by overrides.
+- **Transitive:** `openai` 7.19 → 7.59, `@google/genai` 2.21 → 3.6.1.
+- **Replay:** sidecar codecs and frozen-surface fixtures are unchanged and not
+  regenerated; `pi-1.0-compat.test.ts` and the reattach suites pass as is.
 
 ## Credentials
 

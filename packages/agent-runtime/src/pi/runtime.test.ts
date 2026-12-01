@@ -38,6 +38,7 @@ import {
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { stream as anthropicStream } from "@earendil-works/pi-ai/api/anthropic-messages";
+import { registerSessionResourceCleanup } from "@earendil-works/pi-ai/session-resources";
 import { transformMessages } from "@earendil-works/pi-ai/api/transform-messages";
 import { convertResponsesMessages } from "@earendil-works/pi-ai/api/openai-responses-shared";
 import {
@@ -1893,6 +1894,36 @@ describe("tool mapping", () => {
 
     expect(JSON.stringify(afterRefusal?.messages)).toContain("Tool grep not found");
     expect(kinds(attachment.observations)).not.toContain("authority");
+  });
+});
+
+describe("provider session resources", () => {
+  it("releases Pi's per-session provider state under the id its requests carried", async () => {
+    const sent: (string | undefined)[] = [];
+    const released: (string | undefined)[] = [];
+    const unregister = registerSessionResourceCleanup((sessionId) => void released.push(sessionId));
+    try {
+      const scripted = scriptedStream([settles("Done.")]);
+      const att = fixture();
+      const runtime = createPiAgentRuntime({
+        sessionDataDir: att.sessionDataDir,
+        models: modelsWithStream((model, context, options) => {
+          sent.push(options?.sessionId);
+          return scripted(model, context, options);
+        }),
+      });
+
+      const handle = await runtime.startSession(att.spec);
+      await handle.submitUserMessage("Hello");
+      expect(released).toEqual([]);
+      await handle.close();
+
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toEqual(expect.any(String));
+      expect(released).toEqual([sent[0]]);
+    } finally {
+      unregister();
+    }
   });
 });
 
