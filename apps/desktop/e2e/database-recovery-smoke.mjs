@@ -26,7 +26,9 @@ import {
   assertProfileIsolated,
   closeAppBounded,
   createDeadline,
+  exitWatchRecord,
   launch,
+  quitEndedByApp,
   waitUntil,
   writeFakeLoginShell,
 } from "./lib/smoke-kit.mjs";
@@ -113,8 +115,11 @@ async function openApp(config, label) {
     app,
     child: app.process(),
     label,
+    userDataDir: config.userDataDir,
     stdout: "",
     stderr: "",
+    // Both streams from the first close request on: the quit's exit line.
+    quitLog: null,
     page: null,
     debuggerWaitTraced: false,
     tracePath: traceShutdown ? join(scratch, `${label.replaceAll(" ", "-")}-shutdown.jsonl`) : null,
@@ -126,9 +131,11 @@ async function openApp(config, label) {
   // Bounded log retention; neither seed nor app gets any real credentials.
   run.child.stdout?.on("data", (chunk) => {
     run.stdout = `${run.stdout}${chunk}`.slice(-24000);
+    if (run.quitLog !== null) run.quitLog = `${run.quitLog}${chunk}`.slice(-24000);
   });
   run.child.stderr?.on("data", (chunk) => {
     run.stderr = `${run.stderr}${chunk}`.slice(-24000);
+    if (run.quitLog !== null) run.quitLog = `${run.quitLog}${chunk}`.slice(-24000);
     if (!run.debuggerWaitTraced && run.stderr.includes("Waiting for the debugger to disconnect")) {
       run.debuggerWaitTraced = true;
       traceClose(run.tracePath, "debugger-disconnect-wait");
@@ -165,26 +172,34 @@ async function closeRun(run) {
   // The application allows 15s for accepted shutdown work to drain. Do not
   // SIGTERM it at smoke-kit's default 2.5s before that deadline on a busy runner.
   traceClose(run.tracePath, "quit-requested");
+  run.quitLog ??= "";
   const finishSampling = sampleStalledClose(run.child, sampleNative ? run.tracePath : null);
   let exit;
+  let endedByApp = false;
   try {
     exit = await closeAppBounded(run.app, { closeGraceMs: 20000 });
+    // Ended by the app: exit 0, or its own exit watch's SIGKILL once the native
+    // teardown outlived the 5 s bound (VC-652). Any other signal is not a clean quit.
+    endedByApp = quitEndedByApp(exit, run.quitLog, { userDataDir: run.userDataDir });
     traceClose(run.tracePath, "close-result", exit);
   } finally {
     await finishSampling();
     if (
       run.tracePath &&
       (!exit ||
-        exit.exit.code !== 0 ||
+        !endedByApp ||
         !["graceful", "already-exited", "natural-after-close"].includes(exit.kind))
     )
       console.error(
         `SHUTDOWN TRACE: ${run.label}:\n${await fs.readFile(run.tracePath, "utf8").catch((error) => `unavailable: ${error.message}`)}`,
       );
   }
-  console.log(`CLEANUP: ${run.label}: ${JSON.stringify(exit)}`);
+  // The exit watch's record (VC-652): how long Electron's native teardown
+  // lingered after the exit call, and whether the watch had to end it.
+  const watch = typeof exit.pid === "number" ? exitWatchRecord(run.userDataDir, exit.pid) : null;
+  console.log(`CLEANUP: ${run.label}: ${JSON.stringify(exit)} watch=${JSON.stringify(watch)}`);
   // Retain failed runs so the outer handler prints their stdout/stderr.
-  assert.equal(exit.exit.code, 0, `${run.label} did not quit cleanly`);
+  assert.ok(endedByApp, `${run.label} did not quit cleanly`);
   assert.ok(
     ["graceful", "already-exited", "natural-after-close"].includes(exit.kind),
     "cleanup required a forced signal",
