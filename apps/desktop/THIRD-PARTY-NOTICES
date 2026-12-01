@@ -526,7 +526,7 @@ they are listed so the index accounts for every module in the bundle.
   zwitch@2.0.4  MIT  [bundled into a chunk]
 
 =========================================================================================================
-3. PACKAGE LICENCES (181 distinct licence texts)
+3. PACKAGE LICENCES (182 distinct licence texts)
 =========================================================================================================
 
 Packages carrying byte-identical terms share one block; the package line names
@@ -2372,6 +2372,34 @@ File: LICENSE
 MIT License
 
 Copyright (c) 2021, Claudéric Demers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+=========================================================================================================
+Packages: @earendil-works/pi-mcp@1.7.0
+SPDX: MIT
+File: THIRD_PARTY_NOTICES/modelcontextprotocol-typescript-sdk.txt
+---------------------------------------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2024 Anthropic, PBC
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -10965,7 +10993,7 @@ SOFTWARE.
 
 
 =========================================================================================================
-4. PACKAGES THAT PUBLISH NO LICENCE FILE (17)
+4. PACKAGES THAT PUBLISH NO LICENCE FILE (16)
 =========================================================================================================
 
 These packages declare a licence in their manifest but ship no licence file in the
@@ -10994,9 +11022,6 @@ no licence text is substituted for them here.
     declared: MIT
     source:   https://github.com/earendil-works/pi
   @earendil-works/pi-codemode@1.7.0
-    declared: MIT
-    source:   https://github.com/earendil-works/pi
-  @earendil-works/pi-mcp@1.7.0
     declared: MIT
     source:   https://github.com/earendil-works/pi
   @earendil-works/pi-schema@1.7.0
