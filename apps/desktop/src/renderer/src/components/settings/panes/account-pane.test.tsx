@@ -444,7 +444,7 @@ describe("Settings → Account → GitHub", () => {
 
     const pending = {
       ...SIGNED_IN,
-      account: { ...SIGNED_IN.account!, deletionPurgeAfter: Date.UTC(2026, 10, 24) },
+      account: { ...SIGNED_IN.account!, deletionPurgeAfter: Date.now() + 86_400_000 },
     };
     tier.push(pending);
     expect(container.textContent).toContain("Restore account");
