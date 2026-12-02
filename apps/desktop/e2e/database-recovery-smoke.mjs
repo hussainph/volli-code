@@ -291,10 +291,21 @@ async function expectFault(run) {
   assert.equal(boot.ok, false, "damaged profile unexpectedly booted healthy");
 }
 
-async function screenshot(run, name) {
+// VC-1256: a capture of the full healthy app costs 1.3–3.8 s on the macOS CI
+// runner, against 0.06–0.8 s for a recovery screen, and its tail crossed 5 s.
+// It gets Playwright's default budget, as every other full-app evidence
+// screenshot in the suite does. Do not tighten it back to 5 s.
+const FULL_APP_CAPTURE_TIMEOUT_MS = 30000;
+
+/**
+ * Recovery and refusal screens are cheap to capture (0.06–0.8 s on the macOS
+ * runner), so they keep a 5 s budget. A capture of the full app is not:
+ * pass {@link FULL_APP_CAPTURE_TIMEOUT_MS} for one.
+ */
+async function screenshot(run, name, { timeout = 5000 } = {}) {
   await screenshotWithTrace(
     run,
-    { path: join(scratch, `${name}.png`), timeout: 5000 },
+    { path: join(scratch, `${name}.png`), timeout },
     traceShutdown
       ? join(scratch, `${run.label.replaceAll(" ", "-")}-${name}-screenshot.jsonl`)
       : null,
@@ -600,7 +611,9 @@ async function recoveryScenario() {
       }
       await unchanged(copies);
       assert.equal(await preservedRaw(config, actionRaw), preserved);
-      await screenshot(second, "healthy-restored-bootstrap");
+      await screenshot(second, "healthy-restored-bootstrap", {
+        timeout: FULL_APP_CAPTURE_TIMEOUT_MS,
+      });
     },
   );
   await closeRun(second);
