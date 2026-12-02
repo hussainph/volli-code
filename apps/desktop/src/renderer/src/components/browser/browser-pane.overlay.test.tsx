@@ -354,6 +354,15 @@ describe("BrowserPane renderer overlays", () => {
       await act(async () => {
         root?.render(<BrowserPane tab={tab} visible api={api} onTabState={() => undefined} />);
       });
+      // Let the idle warm still land first. Its timer is armed at mount, so a
+      // slow first render would otherwise let it fire before the overlay goes
+      // active and count as a second capture. Only the overlay's is counted.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, PLANE_CAPTURE_DEADLINE_MS + 30));
+      });
+      await settle();
+      expect(capture).toHaveBeenCalledOnce();
+      capture.mockClear();
       const overlay = openDialog();
       overlay.setAttribute("data-native-plane-overlay", "");
       let rect = new DOMRect(0, 0, 50, 50);
