@@ -412,11 +412,16 @@ async function compatibleScenario(seedPath, head, future) {
     // A successful main-process bootstrap is not a painted renderer. Capture
     // the mounted app chrome, not the initial loading/appearance transition.
     await run.page.locator('[data-slot="chrome-bar"]').waitFor({ state: "visible", timeout: 5000 });
+    // VC-1256: a capture of the full healthy app costs 1.3–3.8 s on the macOS
+    // CI runner (the refusal screen: under 1 s), and its tail crossed 5 s. It
+    // gets Playwright's default budget, as every other full-app evidence
+    // screenshot in the suite does; this page's 8 s default would be too
+    // tight, so it is explicit. Do not tighten it back to 5 s.
     await run.page.screenshot({
       path: join(scratch, "newer-compatible-boot.png"),
       animations: "disabled",
       caret: "hide",
-      timeout: 5000,
+      timeout: 30000,
     });
   });
   await closeRun(run);
