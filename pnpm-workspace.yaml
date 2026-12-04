@@ -143,6 +143,22 @@ overrides:
   "app-builder-lib@26.18.0>minimatch": "11.0.8"
   "@electron/universal@2.0.3>minimatch": "11.0.8"
   "@tufjs/models@5.0.2>minimatch": "11.0.8"
+  # VC-1270 / GHSA-25mm-r35j-6hgm, GHSA-98v3-7xjr-fg83, GHSA-6wwr-g865-f46r,
+  # GHSA-72fp-85cc-g945 (and the rest of the series): tar >=7.5.22 <8 is
+  # vulnerable and only the 8 line is patched, while both build-tool parents
+  # (rebuild:native and packaging; neither ships in the app) declare ^7.5.7,
+  # including node-gyp 13.1.0 and app-builder-lib 26.18.1 / 27.0.0-alpha.15.
+  # tar 8 drops Node streams, callbacks and the `sync` option (the sync
+  # commands, extractSync and createSync, remain). app-builder-lib awaits
+  # extract({file,cwd,strip}) and create({file,portable,cwd,prefix},[dir]),
+  # all still supported; node-gyp's extract({file,strip,filter,onwarn,cwd}) is
+  # too, but its header download piped into extract() as a stream, which hangs
+  # on 8 — the node-gyp patch below feeds it through `input` instead. Scoped
+  # to the vetted parents so an unvetted future parent never crosses the major
+  # silently. Remove each entry once its parent declares tar >=8.0.2
+  # (nodejs/node-gyp#3396, electron-userland/electron-builder#10687).
+  "node-gyp@12.4.0>tar": "8.1.0"
+  "app-builder-lib@26.18.0>tar": "8.1.0"
   # One Radix dismissable layer in the renderer. cmdk (the ⌘K and ⌘P overlays)
   # declares @radix-ui/react-dialog ^1.1.6 and resolved its own older copy
   # beside radix-ui's. Each copy keeps its own layer stack and saves the body's
@@ -178,6 +194,17 @@ patchedDependencies:
   # rendering for frozen Sessions, and host initialization before VM lockdown.
   # Upstream's fixed output caps do not replace these per-run limits.
   "@earendil-works/pi-codemode@1.7.0": patches/@earendil-works__pi-codemode@1.7.0.patch
+  # VC-1270: tar 8 (see the overrides) has no Node streams, so the header
+  # download hands the pipeline's output to extract() via `input`, as in
+  # nodejs/node-gyp#3396, PLUS a drain of the remaining input. Do not restore
+  # the bare upstream hunk: tar 8 stops at the archive's end marker and
+  # return()s its input, which destroys the checksum stream while the 8-byte
+  # gzip trailer is still arriving, so a trailer that lands 50 ms late fails
+  # the install with ABORT_ERR. Reading through a non-destroying iterator and
+  # draining the rest lets the checksum see every byte. Remove with the tar
+  # override once a node-gyp release that does not abort on a late trailer
+  # reaches @electron/rebuild.
+  "node-gyp@12.4.0": patches/node-gyp@12.4.0.patch
 
 peerDependencyRules:
   allowAny:
