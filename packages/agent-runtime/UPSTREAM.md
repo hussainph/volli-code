@@ -453,8 +453,9 @@ and the coding agent's release notes, plus a diff of the published tarballs.
   install telemetry settings, extension `render()` arrays and the TUI.
 - **`undici`:** the Pi packages Volli consumes carry no `undici`; 1.6's 8.12.4
   bump is the CLI's. Volli's own copies stay on their major and move to the
-  patched release: Miniflare and Electron's fetcher to 7.30.2 (per-parent
-  overrides), jsdom, unifont and openai's optional peer to 8.12.4. node-gyp's
+  patched release: both Miniflare betas to 7.30.2 (per-parent overrides;
+  Electron's fetcher and the AI SDK already resolve 7.30.2), jsdom, unifont and
+  openai's optional peer to 8.12.4. node-gyp's
   6.29.1 (build-time) is not covered by these advisories' fixed versions.
 - **Transitive:** `openai` 7.19 → 7.59, `@google/genai` 2.21 → 3.6.1.
 - **Replay:** sidecar codecs and frozen-surface fixtures are unchanged and not

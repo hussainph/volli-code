@@ -4677,8 +4677,12 @@ async function attachSession(
         if (closed) return;
         closed = true;
         if (reason === "shutdown") shuttingDown = true;
-        // Every step's failure is kept and reported together once the rest
-        // has run: none is swallowed, and none stops Pi's state being released.
+        // Failures are reported together at the end, none swallowed. A failed
+        // shutdown marker lets the rest run, and Pi's state is released
+        // whatever failed. A throw from a run-settle step or from the tool
+        // environment's cleanup still skips the steps after it (unsubscribe,
+        // the stream supervisor, the sidecar environment's cleanup and the
+        // "closed" observation), as it did before.
         const failures: unknown[] = [];
         try {
           // Withdrawn attachments retry nothing. Cleared rather than tested for at
