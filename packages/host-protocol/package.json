@@ -40,6 +40,6 @@
     "@types/ws": "^8.18.1",
     "typescript": "catalog:",
     "vite-plus": "catalog:",
-    "ws": "^8.22.1"
+    "ws": "^8.23.1"
   }
 }
