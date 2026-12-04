@@ -5,7 +5,7 @@ Generated file. Do not edit by hand.
   verify:      pnpm run check:notices
 
 Scope: the macOS arm64 Volli Code application bundle (app id app.volli.desktop).
-It covers 463 third-party packages: the production dependency closure
+It covers 464 third-party packages: the production dependency closure
 of the desktop app and of the bundled `volli` CLI, the native platform packages
 electron-builder ships as binaries, the build-time sources whose output is part of
 the bundle, and the vendored material recorded in apps/desktop/notices/sources.json.
@@ -54,7 +54,7 @@ they are listed so the index accounts for every module in the bundle.
   @volli/shared
 
 =========================================================================================================
-2. PACKAGE INDEX (463 packages)
+2. PACKAGE INDEX (464 packages)
 =========================================================================================================
 
   <package>@<version>  <licence declared by the package>  [how it reaches the .app]
@@ -72,6 +72,7 @@ they are listed so the index accounts for every module in the bundle.
   @aws-sdk/credential-provider-http@3.972.76  Apache-2.0  [bundled into a chunk]
   @aws-sdk/credential-provider-ini@3.973.19  Apache-2.0  [bundled into a chunk]
   @aws-sdk/credential-provider-login@3.972.81  Apache-2.0  [bundled into a chunk]
+  @aws-sdk/credential-provider-node@3.972.82  Apache-2.0  [bundled into a chunk]
   @aws-sdk/credential-provider-node@3.972.86  Apache-2.0  [bundled into a chunk]
   @aws-sdk/credential-provider-process@3.972.74  Apache-2.0  [bundled into a chunk]
   @aws-sdk/credential-provider-sso@3.973.18  Apache-2.0  [bundled into a chunk]
@@ -99,13 +100,13 @@ they are listed so the index accounts for every module in the bundle.
   @dnd-kit/modifiers@9.0.0  MIT  [bundled into a chunk]
   @dnd-kit/sortable@10.0.0  MIT  [bundled into a chunk]
   @dnd-kit/utilities@3.2.2  MIT  [bundled into a chunk]
-  @earendil-works/chord@1.5.0  MIT  [bundled into a chunk]
-  @earendil-works/pi-agent-core@1.5.0  MIT  [bundled into a chunk]
-  @earendil-works/pi-ai@1.5.0  MIT  [bundled into a chunk]
-  @earendil-works/pi-codemode@1.5.0  MIT  [bundled into a chunk and node_modules tree, unpacked from the asar]
-  @earendil-works/pi-mcp@1.5.0  MIT  [bundled into a chunk]
-  @earendil-works/pi-schema@1.5.0  MIT  [bundled into a chunk]
-  @earendil-works/pi-telemetry@1.5.0  MIT  [bundled into a chunk]
+  @earendil-works/chord@1.7.0  MIT  [bundled into a chunk]
+  @earendil-works/pi-agent-core@1.7.0  MIT  [bundled into a chunk]
+  @earendil-works/pi-ai@1.7.0  MIT  [bundled into a chunk]
+  @earendil-works/pi-codemode@1.7.0  MIT  [bundled into a chunk and node_modules tree, unpacked from the asar]
+  @earendil-works/pi-mcp@1.7.0  MIT  [bundled into a chunk]
+  @earendil-works/pi-schema@1.7.0  MIT  [bundled into a chunk]
+  @earendil-works/pi-telemetry@1.7.0  MIT  [bundled into a chunk]
   @exodus/bytes@1.16.0  MIT  [node_modules tree]
   @floating-ui/core@1.8.0  MIT  [bundled into a chunk]
   @floating-ui/dom@1.8.0  MIT  [bundled into a chunk]
@@ -113,7 +114,7 @@ they are listed so the index accounts for every module in the bundle.
   @floating-ui/utils@0.2.12  MIT  [bundled into a chunk]
   @fontsource-variable/mona-sans@5.3.0  OFL-1.1  [bundled into a chunk]
   @fontsource/space-mono@5.3.0  OFL-1.1  [bundled into a chunk]
-  @google/genai@2.21.0  Apache-2.0  [bundled into a chunk]
+  @google/genai@3.6.1  Apache-2.0  [bundled into a chunk]
   @hugeicons/core-free-icons@4.4.0  MIT  [bundled into a chunk]
   @hugeicons/react@1.1.10  MIT  [bundled into a chunk]
   @img/colour@1.1.0  MIT  [node_modules tree, unpacked from the asar]
@@ -421,7 +422,7 @@ they are listed so the index accounts for every module in the bundle.
   node-pty@1.1.0  MIT  [node_modules tree, unpacked from the asar]
   oniguruma-parser@0.12.2  MIT  [bundled into a chunk]
   oniguruma-to-es@4.3.6  MIT  [bundled into a chunk]
-  openai@7.19.0  Apache-2.0  [bundled into a chunk]
+  openai@7.59.0  Apache-2.0  [bundled into a chunk]
   p-retry@4.6.2  MIT  [bundled into a chunk]
   parse-entities@4.0.2  MIT  [bundled into a chunk]
   parse5@7.3.0  MIT  [node_modules tree]
@@ -493,7 +494,7 @@ they are listed so the index accounts for every module in the bundle.
   typebox@1.4.4  MIT  [bundled into a chunk]
   typescript@7.0.2  Apache-2.0  [bundled into a chunk]
   undici@7.30.2  MIT  [node_modules tree]
-  undici@8.12.2  MIT  [node_modules tree]
+  undici@8.12.4  MIT  [node_modules tree]
   undici-types@8.9.0  MIT  [bundled into a chunk]
   unified@11.0.5  MIT  [bundled into a chunk]
   unist-util-is@6.0.1  MIT  [bundled into a chunk]
@@ -1244,7 +1245,7 @@ Apache License
    limitations under the License.
 
 =========================================================================================================
-Packages: @aws-sdk/credential-provider-env@3.972.74, @aws-sdk/credential-provider-ini@3.973.19, @aws-sdk/credential-provider-node@3.972.86, @aws-sdk/token-providers@3.1127.0, @aws-sdk/token-providers@3.1150.0, @aws-sdk/types@3.974.6, @aws-sdk/xml-builder@3.972.41, @smithy/credential-provider-imds@4.5.2, @smithy/fetch-http-handler@5.8.0, @smithy/node-http-handler@4.12.1, @smithy/signature-v4@5.7.4
+Packages: @aws-sdk/credential-provider-env@3.972.74, @aws-sdk/credential-provider-ini@3.973.19, @aws-sdk/credential-provider-node@3.972.82, @aws-sdk/credential-provider-node@3.972.86, @aws-sdk/token-providers@3.1127.0, @aws-sdk/token-providers@3.1150.0, @aws-sdk/types@3.974.6, @aws-sdk/xml-builder@3.972.41, @smithy/credential-provider-imds@4.5.2, @smithy/fetch-http-handler@5.8.0, @smithy/node-http-handler@4.12.1, @smithy/signature-v4@5.7.4
 SPDX: Apache-2.0
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -2391,9 +2392,9 @@ SOFTWARE.
 
 
 =========================================================================================================
-Packages: @earendil-works/pi-mcp@1.5.0
+Packages: @earendil-works/pi-mcp@1.7.0
 SPDX: MIT
-File: LICENSES/modelcontextprotocol-typescript-sdk.txt
+File: THIRD_PARTY_NOTICES/modelcontextprotocol-typescript-sdk.txt
 ---------------------------------------------------------------------------------------------------------
 MIT License
 
@@ -2674,7 +2675,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 =========================================================================================================
-Packages: @google/genai@2.21.0, gaxios@7.3.1, gcp-metadata@8.1.2, google-auth-library@10.9.1, google-logging-utils@1.1.3, google-logging-utils@1.2.0, long@5.3.2
+Packages: @google/genai@3.6.1, gaxios@7.3.1, gcp-metadata@8.1.2, google-auth-library@10.9.1, google-logging-utils@1.1.3, google-logging-utils@1.2.0, long@5.3.2
 SPDX: Apache-2.0
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -8682,7 +8683,7 @@ SOFTWARE.
 
 
 =========================================================================================================
-Packages: openai@7.19.0
+Packages: openai@7.59.0
 SPDX: Apache-2.0
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -10432,7 +10433,7 @@ SOFTWARE.
 
 
 =========================================================================================================
-Packages: undici@7.30.2, undici@8.12.2, undici-types@8.9.0
+Packages: undici@7.30.2, undici@8.12.4, undici-types@8.9.0
 SPDX: MIT
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -11010,22 +11011,22 @@ no licence text is substituted for them here.
   @aws-sdk/nested-clients@3.997.48
     declared: Apache-2.0
     source:   https://github.com/aws/aws-sdk-js-v3
-  @earendil-works/chord@1.5.0
+  @earendil-works/chord@1.7.0
     declared: MIT
     source:   https://github.com/earendil-works/pi
-  @earendil-works/pi-agent-core@1.5.0
+  @earendil-works/pi-agent-core@1.7.0
     declared: MIT
     source:   https://github.com/earendil-works/pi
-  @earendil-works/pi-ai@1.5.0
+  @earendil-works/pi-ai@1.7.0
     declared: MIT
     source:   https://github.com/earendil-works/pi
-  @earendil-works/pi-codemode@1.5.0
+  @earendil-works/pi-codemode@1.7.0
     declared: MIT
     source:   https://github.com/earendil-works/pi
-  @earendil-works/pi-schema@1.5.0
+  @earendil-works/pi-schema@1.7.0
     declared: MIT
     source:   https://github.com/earendil-works/pi
-  @earendil-works/pi-telemetry@1.5.0
+  @earendil-works/pi-telemetry@1.7.0
     declared: MIT
     source:   https://github.com/earendil-works/pi
   data-uri-to-buffer@4.0.1
@@ -11667,15 +11668,14 @@ SOFTWARE.
 
 
 =========================================================================================================
-8. MODIFIED PACKAGES (4)
+8. MODIFIED PACKAGES (3)
 =========================================================================================================
 
 These packages are modified before they are bundled, by the pnpm patches recorded
 in pnpm-workspace.yaml. The patch files are in the repository and state the change.
 
   @dnd-kit/core@6.3.1 — patches/@dnd-kit__core@6.3.1.patch
-  @earendil-works/pi-ai@1.5.0 — patches/@earendil-works__pi-ai@1.5.0.patch
-  @earendil-works/pi-codemode@1.5.0 — patches/@earendil-works__pi-codemode@1.5.0.patch
+  @earendil-works/pi-codemode@1.7.0 — patches/@earendil-works__pi-codemode@1.7.0.patch
   node-gyp@12.4.0 — patches/node-gyp@12.4.0.patch
 
 =========================================================================================================

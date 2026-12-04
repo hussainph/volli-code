@@ -27,7 +27,7 @@ new resume policy; the development-only 1.0.0 benchmark is separate.
 
 Consumers use `src/pi/harness-session.ts`, `harness-compaction.ts`, and
 `harness-env.ts`; provider/loop types and `Agent` still come from core's root.
-`pi-context.ts` uses `Context` and cancellation directly from `chord@1.5.0`.
+`pi-context.ts` uses `Context` and cancellation directly from `chord@1.7.0`.
 Sidecar storage is independent of the Session Engine and does not include Pi's
 deleted harness orchestration (VC-497).
 
@@ -111,7 +111,7 @@ branch-summary execution. `Agent`/agent loop are **not** vendored.
    failed commits and competing publications remain covered. Coverage thresholds
    and production source inclusion are unchanged.
 5. The copied core patch is deleted; ownership now lives here. Codemode is not
-   vendored: its configurable output/call-size patch is retained on 1.5.0 because
+   vendored: its configurable output/call-size patch is retained on 1.7.0 because
    upstream's fixed output caps do not bound calls, errors or returned values
    to Volli's lower per-run budgets.
 6. **Edit byte preservation:** `edit` reads bytes and decodes strict UTF-8,
