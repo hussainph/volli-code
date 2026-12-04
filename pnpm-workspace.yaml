@@ -87,10 +87,26 @@ overrides:
   "@earendil-works/pi-ai@^1": "1.5.0"
   "@earendil-works/pi-telemetry@^1": "1.5.0"
   "@earendil-works/chord@^1": "1.5.0"
-  # VC-963: Monaco pins DOMPurify exactly; 3.4.17 fixes GHSA-cg2g-xh64-v4q7,
-  # GHSA-mrv2-3pqr-j5jr and GHSA-c6gr-qvv4-5v3f. Remove when Monaco's
-  # dependency is patched. Its embedded sanitizer is separate (VC-600).
-  "monaco-editor@0.57.0>dompurify": "3.4.17"
+  # VC-963 / VC-1273: Monaco pins DOMPurify exactly; 3.5.1 fixes
+  # GHSA-cg2g-xh64-v4q7, GHSA-mrv2-3pqr-j5jr, GHSA-c6gr-qvv4-5v3f,
+  # GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j (3.4.x is end of line).
+  # Monaco never imports this npm copy; its embedded sanitizer is separate
+  # (VC-600). Remove when Monaco's dependency is patched (0.58.0 still pins
+  # 3.4.17).
+  "monaco-editor@0.57.0>dompurify": "3.5.1"
+  # VC-1273 / GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh (and 7.1.1's
+  # GHSA-w3gc-668g-rf8f), all Windows-only: @earendil-works/pi-mcp pins
+  # cross-spawn 7.0.6 exactly (1.5.0 through 1.7.0), so neither re-resolution
+  # nor the Pi bump reaches the fix. 7.1.x changes only Windows cmd.exe
+  # escaping. Scoped to the vulnerable 7.x range so no parent crosses into 8
+  # (ESM-only). Remove once no parent pins cross-spawn below 7.1.1.
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.2"
+  # VC-1273 / GHSA-37g9-w4hg-h9qr: convex 1.48.0 (through 1.51.1), both
+  # Miniflare betas and @earendil-works/chord 1.5.0 (an optional peer) pin
+  # ws 8.21.0 exactly. 8.23 adds the maxPendingAutoPongs bound with no API
+  # change. Scoped to the vulnerable 8.x range so the pin survives parent bumps
+  # that keep the old exact pin. Remove once no parent pins ws below 8.23.0.
+  "ws@>=8.0.0 <8.23.0": "8.23.1"
   # VC-963: sandbox-runtime imports zod/v3, an API also shipped by Zod 4. Upgrade
   # its 3.x package without changing that API; GHSA-mrhx-c7xc-m3w5.
   # Remove once the parent declares a patched Zod package itself.
