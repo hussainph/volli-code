@@ -4738,7 +4738,10 @@ async function attachSession(
         }
         if (failures.length === 1) throw failures[0];
         if (failures.length > 1) {
-          throw new AggregateError(failures, "Closing the attachment failed in more than one step.");
+          throw new AggregateError(
+            failures,
+            "Closing the attachment failed in more than one step.",
+          );
         }
       },
 
