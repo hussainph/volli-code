@@ -128,7 +128,8 @@ overrides:
   # vulnerable and only the 8 line is patched, while both build-tool parents
   # (rebuild:native and packaging; neither ships in the app) declare ^7.5.7,
   # including node-gyp 13.1.0 and app-builder-lib 26.18.1 / 27.0.0-alpha.15.
-  # tar 8 drops Node streams, callbacks and `sync`. app-builder-lib awaits
+  # tar 8 drops Node streams, callbacks and the `sync` option (the sync
+  # commands, extractSync and createSync, remain). app-builder-lib awaits
   # extract({file,cwd,strip}) and create({file,portable,cwd,prefix},[dir]),
   # all still supported; node-gyp's extract({file,strip,filter,onwarn,cwd}) is
   # too, but its header download piped into extract() as a stream, which hangs
@@ -177,9 +178,15 @@ patchedDependencies:
   # Upstream's fixed output caps do not replace these per-run limits.
   "@earendil-works/pi-codemode@1.5.0": patches/@earendil-works__pi-codemode@1.5.0.patch
   # VC-1270: tar 8 (see the overrides) has no Node streams, so the header
-  # download hands the pipeline's output to extract() via `input`. The hunk
-  # mirrors nodejs/node-gyp#3396; remove with the tar override once a node-gyp
-  # release carrying it reaches @electron/rebuild.
+  # download hands the pipeline's output to extract() via `input`, as in
+  # nodejs/node-gyp#3396, PLUS a drain of the remaining input. Do not restore
+  # the bare upstream hunk: tar 8 stops at the archive's end marker and
+  # return()s its input, which destroys the checksum stream while the 8-byte
+  # gzip trailer is still arriving, so a trailer that lands 50 ms late fails
+  # the install with ABORT_ERR. Reading through a non-destroying iterator and
+  # draining the rest lets the checksum see every byte. Remove with the tar
+  # override once a node-gyp release that does not abort on a late trailer
+  # reaches @electron/rebuild.
   "node-gyp@12.4.0": patches/node-gyp@12.4.0.patch
 
 peerDependencyRules:

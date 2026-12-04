@@ -1,14 +1,27 @@
 diff --git a/lib/install.js b/lib/install.js
-index 3580cdd003b210dd1a93baa759c7cddb05e8c79d..e71c75e368a669cc9d051a0d76582c7538066de8 100644
+index 3580cdd003b210dd1a93baa759c7cddb05e8c79d..1456a11dc6b36c81f2a08cab50c1b287f73c91a4 100644
 --- a/lib/install.js
 +++ b/lib/install.js
-@@ -231,7 +231,8 @@ async function install (gyp, argv) {
+@@ -231,12 +231,16 @@ async function install (gyp, argv) {
                  contentShasums[filename] = checksum
                  log.verbose('content checksum', filename, checksum)
                }),
 -              tar.extract({
-+              (source) => tar.extract({
-+                input: source,
-                 strip: 1,
-                 cwd: tarExtractDir,
-                 filter: isValid,
+-                strip: 1,
+-                cwd: tarExtractDir,
+-                filter: isValid,
+-                onwarn
+-              })
++              async (source) => {
++                await tar.extract({
++                  input: source.iterator({ destroyOnReturn: false }),
++                  strip: 1,
++                  cwd: tarExtractDir,
++                  filter: isValid,
++                  onwarn
++                })
++                for await (const _ of source) {} // eslint-disable-line no-unused-vars
++              }
+             )
+           } catch (err) {
+           // something went wrong downloading the tarball?
