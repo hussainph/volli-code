@@ -229,9 +229,12 @@ function holdProviderSession(sessionId: string): void {
   providerSessionHolders.set(sessionId, (providerSessionHolders.get(sessionId) ?? 0) + 1);
 }
 
-/** Whether this release was the last holder, so Pi's state may go. */
+/**
+ * Whether this release was the last holder, so Pi's state may go. Only a
+ * returned handle closes, and it closes once, so its hold is always counted.
+ */
 function releaseProviderSession(sessionId: string): boolean {
-  const held = (providerSessionHolders.get(sessionId) ?? 1) - 1;
+  const held = providerSessionHolders.get(sessionId)! - 1;
   if (held > 0) {
     providerSessionHolders.set(sessionId, held);
     return false;
