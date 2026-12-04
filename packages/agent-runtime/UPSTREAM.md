@@ -410,7 +410,11 @@ and the coding agent's release notes, plus a diff of the published tarballs.
   shutdown abort on, no reply or tool result reaches the sidecar, so a quit
   that cuts a sequential batch still recovers as `tool-in-flight` and waits for
   the person (VC-450, VC-1245). `runtime.test.ts` pins this through the real
-  sidecar.
+  sidecar. Activity observations are still written after a quit, so a call the
+  quit skipped now shows a durable activity "failed: Operation aborted", and
+  on resume the model is told that call may have run. Resume classification
+  reads messages only and is unaffected; VC-1275 decides whether a skipped
+  call should record activity at all.
 - **Code Mode:** declarations for valid schemas render byte-identically; only a
   malformed `$ref` escape, which threw on 1.5.0, now renders as `unknown`.
   `console.*` prints `NaN`/`Infinity` instead of `null`. The codemode patch

@@ -193,10 +193,6 @@ import {
 } from "./transport-retry";
 
 /**
- * The detail a transport notice carries while the machine has no network. A
- * noun phrase under the chat's "Reconnecting" row, and nothing more.
- */
-/**
  * Whether Claude requests may use Anthropic message threads (Pi 1.5.1+, on by
  * default for api.anthropic.com). Off: Volli keeps the wire it had on Pi 1.5.0
  * until VC-1272's live checks (API key, subscription, a natively compacted
@@ -243,6 +239,10 @@ function releaseProviderSession(sessionId: string): boolean {
   return true;
 }
 
+/**
+ * The detail a transport notice carries while the machine has no network. A
+ * noun phrase under the chat's "Reconnecting" row, and nothing more.
+ */
 const OFFLINE_NOTICE = "Waiting for network";
 const OPENCODE_GO_PROVIDER = "opencode-go";
 const OPENCODE_SESSION_HEADER = "x-opencode-session";
@@ -2439,13 +2439,16 @@ async function attachSession(
      * from the attachment signal's abort reason ({@link RuntimeShutdownAbort})
      * or from `close("shutdown")`, whichever comes first.
      *
-     * From that moment the sidecar is left as a crash at that moment would
-     * have left it: no further message, and no end for the running turn. The
-     * next launch then recovers the turn exactly as it recovers a crashed one
-     * — a tool cut short has no result and waits for the person, a settled
-     * point may be continued — instead of reading it as a turn someone
-     * stopped. The one thing added is {@link VOLLI_SHUTDOWN_MARKER}, written
-     * at close, which says the loss was a quit.
+     * From that moment the sidecar's messages are left as a crash at that
+     * moment would have left them: no further reply or tool result, and no
+     * end for the running turn. The next launch then recovers the turn
+     * exactly as it recovers a crashed one — a tool cut short has no result
+     * and waits for the person, a settled point may be continued — instead of
+     * reading it as a turn someone stopped. Added beyond a crash: the
+     * {@link VOLLI_SHUTDOWN_MARKER} close writes, which says the loss was a
+     * quit, and the activity observations the abort produces (the running
+     * call "Command aborted"; since Pi 1.6, a call the batch never started
+     * "Operation aborted"). Activity does not decide resume (VC-1275).
      */
     let shuttingDown = false;
     /** The turn a shutdown left open, for the marker close writes. */
@@ -4674,61 +4677,69 @@ async function attachSession(
         if (closed) return;
         closed = true;
         if (reason === "shutdown") shuttingDown = true;
-        // Withdrawn attachments retry nothing. Cleared rather than tested for at
-        // the drain: a decision to retry that was taken while this ran would
-        // otherwise start a Pi run against an environment already cleaned up.
-        autoRetryPending = false;
-        spec.signal?.removeEventListener("abort", onAbort);
-        interruptTurn();
-        // A retry opening its run settles what it opened before the
-        // attachment says it closed (VC-1199).
-        await runOpening;
-        await agent.waitForIdle();
-        await detachedRunSettled;
-        await refreshTail;
-        // Said once the run is idle, so nothing after it writes to the turn.
-        // A failure here is reported after the cleanup still runs: without
-        // the marker the next launch reads the quit as a crash, which is the
-        // safe reading.
-        let markerFailure: { error: unknown } | undefined;
-        if (shuttingDown && turnLeftOpen !== undefined) {
-          try {
-            await mainBranch.appendCustomEntry(
-              VOLLI_SHUTDOWN_MARKER,
-              { turnId: turnLeftOpen },
-              piContext(),
-            );
-          } catch (error) {
-            markerFailure = { error };
+        // Every step's failure is kept and reported together once the rest
+        // has run: none is swallowed, and none stops Pi's state being released.
+        const failures: unknown[] = [];
+        try {
+          // Withdrawn attachments retry nothing. Cleared rather than tested for at
+          // the drain: a decision to retry that was taken while this ran would
+          // otherwise start a Pi run against an environment already cleaned up.
+          autoRetryPending = false;
+          spec.signal?.removeEventListener("abort", onAbort);
+          interruptTurn();
+          // A retry opening its run settles what it opened before the
+          // attachment says it closed (VC-1199).
+          await runOpening;
+          await agent.waitForIdle();
+          await detachedRunSettled;
+          await refreshTail;
+          // Said once the run is idle, so nothing after it writes to the turn.
+          // A failure here is reported after the cleanup still runs: without
+          // the marker the next launch reads the quit as a crash, which is the
+          // safe reading.
+          if (shuttingDown && turnLeftOpen !== undefined) {
+            try {
+              await mainBranch.appendCustomEntry(
+                VOLLI_SHUTDOWN_MARKER,
+                { turnId: turnLeftOpen },
+                piContext(),
+              );
+            } catch (error) {
+              failures.push(error);
+            }
+          }
+          unsubscribe?.();
+          unsubscribe = undefined;
+          stopWatchingResume?.();
+          stopWatchingResume = undefined;
+          streamSupervisor.dispose();
+          // Cleanup runs on an uncancellable context on purpose: this is the
+          // path taken precisely when the attachment's own signal has aborted,
+          // and cancellation must not be able to stop the release of what it
+          // just abandoned.
+          await ownedToolEnv.cleanup(piContext());
+          toolEnv = undefined;
+          await sidecarEnv.cleanup(piContext());
+          await observe({ kind: "attachment", state: "closed" });
+        } catch (error) {
+          failures.push(error);
+        } finally {
+          // Pi keeps per-session provider state keyed by the id its requests
+          // carry (Anthropic message threads, the Codex WebSocket). Released
+          // with the last attachment holding the id, whatever failed above:
+          // `closed` is already set, so this is the hold's only release.
+          if (releaseProviderSession(sidecarMetadata.id)) {
+            try {
+              cleanupSessionResources(sidecarMetadata.id);
+            } catch (error) {
+              failures.push(error);
+            }
           }
         }
-        unsubscribe?.();
-        unsubscribe = undefined;
-        stopWatchingResume?.();
-        stopWatchingResume = undefined;
-        streamSupervisor.dispose();
-        // Pi keeps per-session provider state keyed by the id its requests
-        // carry (Anthropic message threads, the Codex WebSocket). Release it
-        // with the last attachment holding the id. Like the marker, a failure
-        // is reported only after the rest of the cleanup has run.
-        let resourceFailure: { error: unknown } | undefined;
-        if (releaseProviderSession(sidecarMetadata.id)) {
-          try {
-            cleanupSessionResources(sidecarMetadata.id);
-          } catch (error) {
-            resourceFailure = { error };
-          }
+        if (failures.length === 1) throw failures[0];
+        if (failures.length > 1) {
+          throw new AggregateError(failures, "Closing the attachment failed in more than one step.");
         }
-        // Cleanup runs on an uncancellable context on purpose: this is the
-        // path taken precisely when the attachment's own signal has aborted,
-        // and cancellation must not be able to stop the release of what it
-        // just abandoned.
-        await ownedToolEnv.cleanup(piContext());
-        toolEnv = undefined;
-        await sidecarEnv.cleanup(piContext());
-        await observe({ kind: "attachment", state: "closed" });
-        if (markerFailure !== undefined) throw markerFailure.error;
-        if (resourceFailure !== undefined) throw resourceFailure.error;
       },
 
       async reconcile(cursor) {

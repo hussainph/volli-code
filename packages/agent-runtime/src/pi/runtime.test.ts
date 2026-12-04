@@ -15,7 +15,12 @@ import { branchTip, insertEntry, setValue } from "./harness-session";
 import { DEFAULT_COMPACTION_SETTINGS } from "./harness-compaction";
 import { Agent, type StreamFn } from "@earendil-works/pi-agent-core";
 import { JsonlSessionRepo } from "./harness-session";
-import { NodeExecutionEnv, type ExecutionEnv, type ShellExecResult } from "./harness-env";
+import {
+  ExecutionError,
+  NodeExecutionEnv,
+  type ExecutionEnv,
+  type ShellExecResult,
+} from "./harness-env";
 import {
   createAssistantMessageEventStream,
   createModels,
@@ -2102,6 +2107,43 @@ describe("provider session resources", () => {
       // The attachment still said it closed, after the rest of the cleanup.
       expect(att.observations.at(-1)).toMatchObject({ kind: "attachment", state: "closed" });
       await expect(handle.close()).resolves.toBeUndefined();
+    } finally {
+      unregister();
+    }
+  });
+
+  it("releases Pi's state and reports every failure when an earlier close step throws", async () => {
+    const released: (string | undefined)[] = [];
+    const releaseFailure = new Error("socket would not close");
+    const unregister = registerSessionResourceCleanup((sessionId) => {
+      released.push(sessionId);
+      throw releaseFailure;
+    });
+    try {
+      const envFailure = new Error("tool environment would not clean up");
+      const att = fixture();
+      const failingEnv = {
+        cwd: att.worktreePath,
+        cleanup: async () => {
+          throw envFailure;
+        },
+      } as unknown as ExecutionEnv;
+      const runtime = createPiAgentRuntime({
+        sessionDataDir: att.sessionDataDir,
+        executionEnvFactory: async () => failingEnv,
+        models: modelsWithStream(scriptedStream([settles("Done.")])),
+      });
+      const handle = await runtime.startSession(att.spec);
+      await handle.submitUserMessage("Hello");
+
+      const closing = await handle.close().catch((error: unknown) => error);
+      expect(closing).toBeInstanceOf(AggregateError);
+      const errors = (closing as AggregateError).errors;
+      expect(errors).toHaveLength(2);
+      expect(errors[0]).toBe(envFailure);
+      expect((errors[1] as AggregateError).errors).toEqual([releaseFailure]);
+      // The hold was released though the step before it threw.
+      expect(released).toHaveLength(1);
     } finally {
       unregister();
     }
@@ -15135,7 +15177,8 @@ describe("a quit leaves the running turn for the next launch (VC-1245)", () => {
           options?.signal?.addEventListener("abort", () => resolve(), { once: true });
           controller.signal.addEventListener("abort", () => resolve(), { once: true });
         });
-        return { ok: true as const, value: { stdout: "", stderr: "aborted", exitCode: 130 } };
+        // What the Node environment settles an aborted command with.
+        return { ok: false as const, error: new ExecutionError("aborted", "aborted") };
       },
       cleanup: async () => undefined,
     } as unknown as ExecutionEnv;
@@ -15161,6 +15204,19 @@ describe("a quit leaves the running turn for the next launch (VC-1245)", () => {
     await first.close("shutdown");
     // The second call never ran, and neither call's answer reached the sidecar.
     expect(commands).toEqual(["sleep 600"]);
+    // Activity is still observed after a quit (VC-1275): the call it cut
+    // ends "Command aborted", and the call it skipped is shown as failed
+    // with Pi's "Operation aborted", though it never started.
+    expect(
+      attachment.observations.flatMap((observation) =>
+        observation.kind === "activity" && observation.state === "failed"
+          ? [[observation.activityId, observation.error]]
+          : [],
+      ),
+    ).toEqual([
+      ["tc-0", "Command aborted"],
+      ["tc-1", "Operation aborted"],
+    ]);
     const results = entryRecords(recovery.sessionFilePath).filter(
       (entry) => (entry["message"] as { role?: string } | undefined)?.role === "toolResult",
     );
