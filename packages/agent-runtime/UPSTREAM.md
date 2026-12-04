@@ -379,14 +379,25 @@ and the coding agent's release notes, plus a diff of the published tarballs.
   per-provider defaults (GPT-6.2 Sol; GLM 5.3 on Cloudflare) are coding-agent
   defaults Volli does not read. Radius image/classifier entries join the
   generated catalog; Model Access stays chat-only.
-- **Anthropic message threads:** 1.5.1 added them, so this is Volli's first
-  pin with them. Requests that carry a `sessionId` and cache retention to
-  `api.anthropic.com` (API key or subscription) send only the new messages
-  after the first reply of a thread, and fall back to the full request when an
-  earlier message, the system prompt, tools or settings changed (compaction,
-  model or tool changes). Summary requests keep `cacheRetention: "none"` and do
-  not thread. Pi keeps per-session state for threads and the Codex WebSocket;
-  an attachment's `close()` now calls `cleanupSessionResources` for its id.
+- **Anthropic message threads: shipped off.** 1.5.1 added them, on by default
+  for any model whose baseUrl is `api.anthropic.com`. With a `sessionId`, Pi
+  puts the threads beta on every such request, and `disableContinuation`
+  drops only the `thread` field, not the beta. Volli's native-compaction path
+  replaces `anthropic-beta` with the compact beta alone, which would send
+  `thread: create` without its beta. `runtime.ts` therefore sets
+  `compat.supportsMessageThreads: false` on every `anthropic-messages` request
+  model (`ANTHROPIC_MESSAGE_THREADS`), so neither the field nor the beta is
+  sent and the wire matches 1.5.0. `cacheRetention: "none"` would also stop
+  threads, but it also turns off prompt caching. `runtime.test.ts` drives Pi's
+  real adapter with a fake socket, with and without a native checkpoint.
+  VC-1272 holds the live checks before turning them on.
+- **Per-session provider state:** Pi keeps Anthropic thread state and the
+  Codex WebSocket per session id, process-wide. An attachment's `close()` now
+  calls `cleanupSessionResources` when the last open attachment holding that id
+  closes. A timed-out attach that finishes late is released while the live
+  attachment still uses the id, and releasing then would close the live
+  attachment's socket mid-turn. A cleanup failure is reported after the rest of
+  the close has run.
 - **`onResponse`** also fires for HTTP error responses and retried attempts.
   Both Volli consumers (stop-detail capture and usage-window headers) are
   idempotent per response, and a 429's usage headers now reach the meter.
@@ -394,7 +405,12 @@ and the coding agent's release notes, plus a diff of the published tarballs.
   on assistant messages are withheld by `safeProviderMessage`, as other
   non-Anthropic diagnostics are, so the sidecar shape is unchanged.
 - **Agent loop:** calls skipped by an abort mid-batch now get an "Operation
-  aborted" result from Pi itself, so no call is left unanswered in history.
+  aborted" result from Pi itself; 1.5 left them unanswered. After a Stop that
+  is the truth about calls that never ran. A quit is unchanged: from the
+  shutdown abort on, no reply or tool result reaches the sidecar, so a quit
+  that cuts a sequential batch still recovers as `tool-in-flight` and waits for
+  the person (VC-450, VC-1245). `runtime.test.ts` pins this through the real
+  sidecar.
 - **Code Mode:** declarations for valid schemas render byte-identically; only a
   malformed `$ref` escape, which threw on 1.5.0, now renders as `unknown`.
   `console.*` prints `NaN`/`Infinity` instead of `null`. The codemode patch
@@ -403,13 +419,39 @@ and the coding agent's release notes, plus a diff of the published tarballs.
 - **Chord:** v2 became the root at 1.5.1. Volli's imports moved to the
   `/context` and `/json` subpaths, which carry the same types.
 - **MCP:** string-echoed request ids now match their responses, and large
-  Streamable HTTP SSE events parse in linear time.
+  Streamable HTTP SSE events parse in linear time. Stdio server children are
+  now cleaned up on disconnect on POSIX even after the server's main process
+  exits (1.5.1). The OAuth sign-in rework (`startMcpSignIn`, loopback helpers,
+  `refreshOnly`) is additive: Volli's broker still drives `authorizeMcp` and
+  `refreshAuthorization`. A code exchange whose client was removed fails with a
+  clearer message. The licence folder is now `THIRD_PARTY_NOTICES/`, which
+  `notices/sources.json` follows.
+- **Claude Fable 5.2** (`claude-fable-5-2`) joins the Anthropic catalog. It is
+  not in native compaction's model list (`provider-compaction.ts`), so its
+  Sessions compact with the local summarizer. It should be added once a live
+  compaction request confirms Anthropic accepts the compact beta for it; that
+  is not done here.
+- **Codex effort:** GPT-6 requests now start at the selected effort instead of
+  `medium` (1.6.1), so a Session at `low` spends less and one at `high` or
+  above spends more than before.
+- **`openai-completions`:** it no longer sends `tools: []` when there are no
+  tools but the history holds tool calls (1.5.1). Older proxies, LiteLLM in
+  front of Anthropic among them, may reject such requests on custom providers;
+  `compat.requiresToolsWithToolHistory` restores the old field. The `developer`
+  role now goes only to `api.openai.com`; other hosts get `system` (1.6.0).
+- **Prompt cache:** the first warm turn after upgrading may miss the cache
+  once. Codex now sends the system prompt as a leading `developer` item instead
+  of `instructions`, and non-strict Anthropic tool schemas that set a root
+  `additionalProperties` now send it. Either can change the bytes of a cached
+  prefix.
 - **Not applicable:** coding-agent changes, which Volli does not depend on:
   the `find` tool's path patterns (Volli exposes no `find`), the removed
   install telemetry settings, extension `render()` arrays and the TUI.
 - **`undici`:** the Pi packages Volli consumes carry no `undici`; 1.6's 8.12.4
-  bump is the CLI's. Volli's own copies (jsdom, openai's optional peer,
-  Electron's fetcher, Miniflare) are raised to 8.12.4 and 7.30.2 by overrides.
+  bump is the CLI's. Volli's own copies stay on their major and move to the
+  patched release: Miniflare and Electron's fetcher to 7.30.2 (per-parent
+  overrides), jsdom, unifont and openai's optional peer to 8.12.4. node-gyp's
+  6.29.1 (build-time) is not covered by these advisories' fixed versions.
 - **Transitive:** `openai` 7.19 → 7.59, `@google/genai` 2.21 → 3.6.1.
 - **Replay:** sidecar codecs and frozen-surface fixtures are unchanged and not
   regenerated; `pi-1.0-compat.test.ts` and the reattach suites pass as is.

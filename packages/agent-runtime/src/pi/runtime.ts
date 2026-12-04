@@ -196,6 +196,50 @@ import {
  * The detail a transport notice carries while the machine has no network. A
  * noun phrase under the chat's "Reconnecting" row, and nothing more.
  */
+/**
+ * Whether Claude requests may use Anthropic message threads (Pi 1.5.1+, on by
+ * default for api.anthropic.com). Off: Volli keeps the wire it had on Pi 1.5.0
+ * until VC-1272's live checks (API key, subscription, a natively compacted
+ * Session). With it off Pi sends neither the `thread` field nor the threads
+ * beta. `cacheRetention: "none"` would also stop threads but loses caching.
+ */
+const ANTHROPIC_MESSAGE_THREADS = false;
+
+/** The request model with message threads switched per {@link ANTHROPIC_MESSAGE_THREADS}. */
+function withMessageThreadsPolicy<TModel extends Parameters<StreamFn>[0]>(model: TModel): TModel {
+  if (model.api !== "anthropic-messages") return model;
+  const compat = (model as { compat?: Record<string, unknown> }).compat;
+  return {
+    ...model,
+    compat: { ...compat, supportsMessageThreads: ANTHROPIC_MESSAGE_THREADS },
+  };
+}
+
+/**
+ * Open attachments per provider session id. Pi keeps per-session provider
+ * state (Anthropic thread state, the Codex WebSocket) process-wide, keyed by
+ * the id requests carry, so it is released only when the last attachment
+ * holding that id closes. A timed-out attach that finishes late is released
+ * while the Session's live attachment still uses the same id; releasing Pi's
+ * state then would close the live attachment's socket mid-turn.
+ */
+const providerSessionHolders = new Map<string, number>();
+
+function holdProviderSession(sessionId: string): void {
+  providerSessionHolders.set(sessionId, (providerSessionHolders.get(sessionId) ?? 0) + 1);
+}
+
+/** Whether this release was the last holder, so Pi's state may go. */
+function releaseProviderSession(sessionId: string): boolean {
+  const held = (providerSessionHolders.get(sessionId) ?? 1) - 1;
+  if (held > 0) {
+    providerSessionHolders.set(sessionId, held);
+    return false;
+  }
+  providerSessionHolders.delete(sessionId);
+  return true;
+}
+
 const OFFLINE_NOTICE = "Waiting for network";
 const OPENCODE_GO_PROVIDER = "opencode-go";
 const OPENCODE_SESSION_HEADER = "x-opencode-session";
@@ -2710,7 +2754,8 @@ async function attachSession(
     };
 
     let providerStop = new ProviderStopCapture(credentialRedaction);
-    const streamWithCompaction: StreamFn = (requestModel, context, options) => {
+    const streamWithCompaction: StreamFn = (routedModel, context, options) => {
+      const requestModel = withMessageThreadsPolicy(routedModel);
       lastProviderActivity = host.now();
       const capture = new ProviderStopCapture(credentialRedaction);
       providerStop = capture;
@@ -4661,8 +4706,16 @@ async function attachSession(
         streamSupervisor.dispose();
         // Pi keeps per-session provider state keyed by the id its requests
         // carry (Anthropic message threads, the Codex WebSocket). Release it
-        // with the attachment; a later attachment starts a fresh thread.
-        cleanupSessionResources(sidecarMetadata.id);
+        // with the last attachment holding the id. Like the marker, a failure
+        // is reported only after the rest of the cleanup has run.
+        let resourceFailure: { error: unknown } | undefined;
+        if (releaseProviderSession(sidecarMetadata.id)) {
+          try {
+            cleanupSessionResources(sidecarMetadata.id);
+          } catch (error) {
+            resourceFailure = { error };
+          }
+        }
         // Cleanup runs on an uncancellable context on purpose: this is the
         // path taken precisely when the attachment's own signal has aborted,
         // and cancellation must not be able to stop the release of what it
@@ -4672,6 +4725,7 @@ async function attachSession(
         await sidecarEnv.cleanup(piContext());
         await observe({ kind: "attachment", state: "closed" });
         if (markerFailure !== undefined) throw markerFailure.error;
+        if (resourceFailure !== undefined) throw resourceFailure.error;
       },
 
       async reconcile(cursor) {
@@ -4747,6 +4801,8 @@ async function attachSession(
       recovery,
     });
     if (carryAttention !== undefined) await commitObservation(carryAttention);
+    // Held from here: only a returned handle is ever closed.
+    holdProviderSession(sidecarMetadata.id);
     return handle;
   } catch (error) {
     if (abortListener !== undefined) {

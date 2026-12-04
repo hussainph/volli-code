@@ -37,7 +37,10 @@ import {
   type ToolCall,
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
-import { stream as anthropicStream } from "@earendil-works/pi-ai/api/anthropic-messages";
+import {
+  stream as anthropicStream,
+  streamSimple as anthropicStreamSimple,
+} from "@earendil-works/pi-ai/api/anthropic-messages";
 import { registerSessionResourceCleanup } from "@earendil-works/pi-ai/session-resources";
 import { transformMessages } from "@earendil-works/pi-ai/api/transform-messages";
 import { convertResponsesMessages } from "@earendil-works/pi-ai/api/openai-responses-shared";
@@ -1897,6 +1900,155 @@ describe("tool mapping", () => {
   });
 });
 
+/** A minimal successful Anthropic Messages SSE reply, as the real SDK reads it. */
+function anthropicSseReply(text: string): Response {
+  const events: [string, unknown][] = [
+    [
+      "message_start",
+      {
+        type: "message_start",
+        message: {
+          id: "msg_threads",
+          type: "message",
+          role: "assistant",
+          model: "claude-opus-4-6",
+          content: [],
+          stop_reason: null,
+          usage: { input_tokens: 10, output_tokens: 0 },
+        },
+      },
+    ],
+    [
+      "content_block_start",
+      { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    ],
+    [
+      "content_block_delta",
+      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
+    ],
+    ["content_block_stop", { type: "content_block_stop", index: 0 }],
+    [
+      "message_delta",
+      { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 5 } },
+    ],
+    ["message_stop", { type: "message_stop" }],
+  ];
+  const body = events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  return new Response(body.join(""), { headers: { "content-type": "text/event-stream" } });
+}
+
+/** One Messages request as it left Pi's real Anthropic adapter. */
+interface WireRequest {
+  beta: string;
+  body: Record<string, unknown>;
+}
+
+describe("Anthropic message threads (off until VC-1272)", () => {
+  // Every claim here is about the bytes Pi's own request builder puts on the
+  // wire, so the provider stream is pi-ai's real Anthropic adapter and only
+  // the socket is fake.
+  const wire = (onOther: (url: string) => Response) => {
+    const requests: WireRequest[] = [];
+    const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const raw = typeof init?.body === "string" ? init.body : "";
+      const body = raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
+      if (body["stream"] !== true) return onOther(url);
+      requests.push({ beta: new Headers(init?.headers).get("anthropic-beta") ?? "", body });
+      return anthropicSseReply(`reply ${requests.length}`);
+    });
+    return { requests, fetch };
+  };
+  const realAnthropic: StreamFn = (model, context, options) =>
+    anthropicStreamSimple(model as Model<"anthropic-messages">, context, {
+      ...options,
+      apiKey: "sk-ant-api03-threads-test",
+    });
+  const expectNoThreads = (requests: readonly WireRequest[]) => {
+    for (const request of requests) {
+      expect(request.body).not.toHaveProperty("thread");
+      expect(request.beta).not.toContain("message-threads");
+    }
+  };
+
+  it("sends no thread and no threads beta to api.anthropic.com", async () => {
+    const { requests, fetch } = wire(() => new Response("unexpected", { status: 500 }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const attachment = fixture();
+      const models = modelsWithStream(realAnthropic, [
+        { id: "claude-opus-4-6", baseUrl: "https://api.anthropic.com" },
+      ]);
+      const runtime = createPiAgentRuntime({ sessionDataDir: attachment.sessionDataDir, models });
+      const handle = await runtime.startSession({
+        ...attachment.spec,
+        model: { providerId: PROVIDER_ID, modelId: "claude-opus-4-6", reasoningLevel: "off" },
+      });
+      await handle.submitUserMessage("first");
+      await handle.submitUserMessage("second");
+      await handle.close();
+
+      // Two turns: the second is the one a thread would continue.
+      expect(requests).toHaveLength(2);
+      expect(JSON.stringify(requests[1]?.body.messages)).toContain("reply 1");
+      expectNoThreads(requests);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sends no thread beside a native compaction checkpoint's beta", async () => {
+    const nativeBlock = { type: "compaction", content: "native Claude summary" };
+    const { requests, fetch } = wire(
+      (url) =>
+        new Response(
+          JSON.stringify(
+            url.includes("count_tokens")
+              ? { input_tokens: 60_000 }
+              : {
+                  stop_reason: "compaction",
+                  content: [nativeBlock],
+                  usage: { input_tokens: 1000, output_tokens: 50 },
+                },
+          ),
+          { headers: { "content-type": "application/json" } },
+        ),
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const attachment = fixture();
+      const script = scriptedStream([
+        settles("original answer"),
+        settlesHolding("recent answer", 200_000),
+      ]);
+      let call = 0;
+      const stream: StreamFn = (model, context, options) =>
+        call++ < 2 ? script(model, context, options) : realAnthropic(model, context, options);
+      const models = modelsWithStream(stream, [
+        { id: "claude-opus-4-6", baseUrl: "https://api.anthropic.com" },
+      ]);
+      const runtime = createPiAgentRuntime({ sessionDataDir: attachment.sessionDataDir, models });
+      const handle = await runtime.startSession({
+        ...attachment.spec,
+        model: { providerId: PROVIDER_ID, modelId: "claude-opus-4-6", reasoningLevel: "off" },
+      });
+      await handle.submitUserMessage("original request");
+      await handle.submitUserMessage(PASTED);
+      await handle.submitUserMessage("continue");
+      await handle.close();
+
+      // The turn after native maintenance went out through Pi's builder with
+      // the checkpoint and its beta, and nothing of a thread.
+      expect(requests).toHaveLength(1);
+      expect(JSON.stringify(requests[0]?.body.messages)).toContain("native Claude summary");
+      expect(requests[0]?.beta).toContain("compact-2026-01-12");
+      expectNoThreads(requests);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("provider session resources", () => {
   it("releases Pi's per-session provider state under the id its requests carried", async () => {
     const sent: (string | undefined)[] = [];
@@ -1921,6 +2073,57 @@ describe("provider session resources", () => {
       expect(sent).toHaveLength(1);
       expect(sent[0]).toEqual(expect.any(String));
       expect(released).toEqual([sent[0]]);
+
+      // A second close is a no-op, not a second release.
+      await handle.close();
+      expect(released).toEqual([sent[0]]);
+    } finally {
+      unregister();
+    }
+  });
+
+  it("finishes closing before it reports a release that failed", async () => {
+    const failure = new Error("socket would not close");
+    const unregister = registerSessionResourceCleanup(() => {
+      throw failure;
+    });
+    try {
+      const att = fixture();
+      const runtime = createPiAgentRuntime({
+        sessionDataDir: att.sessionDataDir,
+        models: modelsWithStream(scriptedStream([settles("Done.")])),
+      });
+      const handle = await runtime.startSession(att.spec);
+      await handle.submitUserMessage("Hello");
+
+      const closing = await handle.close().catch((error: unknown) => error);
+      expect(closing).toBeInstanceOf(AggregateError);
+      expect((closing as AggregateError).errors).toEqual([failure]);
+      // The attachment still said it closed, after the rest of the cleanup.
+      expect(att.observations.at(-1)).toMatchObject({ kind: "attachment", state: "closed" });
+      await expect(handle.close()).resolves.toBeUndefined();
+    } finally {
+      unregister();
+    }
+  });
+
+  it("keeps Pi's state while another attachment still holds the session id", async () => {
+    const released: (string | undefined)[] = [];
+    const unregister = registerSessionResourceCleanup((sessionId) => void released.push(sessionId));
+    try {
+      const att = fixture();
+      const runtime = createPiAgentRuntime({
+        sessionDataDir: att.sessionDataDir,
+        models: modelsWithStream(scriptedStream([settles("Done.")])),
+      });
+      // The shape of a timed-out attach that finished late: two attachments
+      // of one Session open at once, the stale one released first.
+      const live = await runtime.startSession(att.spec);
+      const late = await runtime.startSession({ ...att.spec, recovery: live.recovery });
+      await late.close();
+      expect(released).toEqual([]);
+      await live.close();
+      expect(released).toHaveLength(1);
     } finally {
       unregister();
     }
@@ -14908,6 +15111,62 @@ describe("a quit leaves the running turn for the next launch (VC-1245)", () => {
 
     const { handle, replayed } = await relaunch(attachment, recovery);
     expect(processLossWarned(replayed)).toBe(true);
+    expect(handle.resumeBoundary?.()).toBe("tool-in-flight");
+    expect(handle.interruption?.()).toBe("quit");
+    await handle.close();
+  });
+
+  // Pi 1.6 also answers the calls an abort skipped in a sequential batch
+  // ("Operation aborted"), where 1.5 left them unanswered. Written to the
+  // sidecar, every call would have a result and the turn would read as a
+  // settled point a restart continues unattended.
+  it("leaves the rest of a sequential batch the quit cut short without results", async () => {
+    const controller = new AbortController();
+    const attachment = fixture({ tools: { tools: ["execute"] }, signal: controller.signal });
+    const running = Promise.withResolvers<void>();
+    const commands: string[] = [];
+    const containedEnv = {
+      cwd: attachment.worktreePath,
+      exec: async (command: string, options?: { signal?: AbortSignal }) => {
+        commands.push(command);
+        running.resolve();
+        await new Promise<void>((resolve) => {
+          if (options?.signal?.aborted) resolve();
+          options?.signal?.addEventListener("abort", () => resolve(), { once: true });
+          controller.signal.addEventListener("abort", () => resolve(), { once: true });
+        });
+        return { ok: true as const, value: { stdout: "", stderr: "aborted", exitCode: 130 } };
+      },
+      cleanup: async () => undefined,
+    } as unknown as ExecutionEnv;
+    const first = await createPiAgentRuntime({
+      sessionDataDir: attachment.sessionDataDir,
+      executionEnvFactory: async () => containedEnv,
+      models: modelsWithStream(
+        scriptedStream([
+          (emit) => {
+            emit.toolCall("bash", { command: "sleep 600" });
+            emit.toolCall("bash", { command: "echo second" });
+            emit.finish();
+          },
+          settles("never sent"),
+        ]),
+      ),
+    }).startSession(attachment.spec);
+    const recovery = first.recovery!;
+    const delivery = first.submitUserMessage("run both", "queue", "before-quit");
+    await running.promise;
+    controller.abort(new RuntimeShutdownAbort());
+    await delivery;
+    await first.close("shutdown");
+    // The second call never ran, and neither call's answer reached the sidecar.
+    expect(commands).toEqual(["sleep 600"]);
+    const results = entryRecords(recovery.sessionFilePath).filter(
+      (entry) => (entry["message"] as { role?: string } | undefined)?.role === "toolResult",
+    );
+    expect(results).toEqual([]);
+
+    const { handle } = await relaunch(attachment, recovery);
     expect(handle.resumeBoundary?.()).toBe("tool-in-flight");
     expect(handle.interruption?.()).toBe("quit");
     await handle.close();
