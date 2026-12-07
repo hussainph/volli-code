@@ -57,32 +57,66 @@
 .liquid-island-waiting .liquid-island-word {
   color: var(--foreground);
 }
-.liquid-island-shimmer .liquid-island-word {
-  background: linear-gradient(
-    90deg,
-    var(--muted-foreground) 0%,
-    var(--muted-foreground) 40%,
-    var(--foreground) 50%,
-    var(--muted-foreground) 60%,
-    var(--muted-foreground) 100%
-  );
-  background-size: 250% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: liquid-island-shimmer var(--duration-activity-shimmer) var(--ease-linear) infinite;
+/*
+ * The thinking verb's glint, drawn on the compositor. The muted word stays
+ * still; a foreground copy shows through a soft window that slides across it.
+ * The window moves right while the copy inside moves left by the same amount,
+ * so the copy stays over the word and only the window travels. Both move by
+ * transform alone, so a turn of any length never repaints the word or the
+ * filtered material beneath it. The band ramps a quarter of the word wide on
+ * each side, enters from the left edge and rests off the right edge for the
+ * last third of each cycle.
+ */
+.liquid-island-glint {
+  display: none;
 }
-@keyframes liquid-island-shimmer {
+.liquid-island-shimmer .liquid-island-word {
+  position: relative;
+  display: inline-block;
+}
+.liquid-island-shimmer .liquid-island-glint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 50%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, black, transparent);
+  mask-repeat: no-repeat;
+  will-change: transform;
+  animation: liquid-island-glint-window var(--duration-activity-shimmer) var(--ease-linear) infinite;
+}
+.liquid-island-shimmer .liquid-island-glint::before {
+  content: attr(data-word);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  white-space: pre;
+  color: var(--foreground);
+  will-change: transform;
+  animation: liquid-island-glint-word var(--duration-activity-shimmer) var(--ease-linear) infinite;
+}
+@keyframes liquid-island-glint-window {
   from {
-    background-position: 100% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: -50% 0;
+    transform: translateX(350%);
+  }
+}
+@keyframes liquid-island-glint-word {
+  from {
+    transform: translateX(50%);
+  }
+  to {
+    transform: translateX(-175%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .liquid-island-shimmer .liquid-island-word {
-    animation: none;
-    background: none;
-    color: var(--muted-foreground);
+  .liquid-island-shimmer .liquid-island-glint {
+    display: none;
   }
 }

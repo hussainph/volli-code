@@ -317,6 +317,18 @@ describe("LiquidIslandShell caption fit", () => {
     expect(frames.size).toBe(1);
   });
 
+  it("glints the running verb from a generated copy, leaving the caption's text alone", () => {
+    render(running("Running", "ls"));
+    step(2000);
+    const glint = label().querySelector<HTMLElement>(".liquid-island-shimmer .liquid-island-glint");
+    expect(glint?.dataset.word).toBe("Running");
+    expect(glint?.textContent).toBe("");
+    expectSettled("Running ls");
+    render(running("Running", "ls"), { reduce: true });
+    step(100);
+    expect(label().querySelector(".liquid-island-shimmer")).toBeNull();
+  });
+
   it("never shows a caption wider than the bead while it moves", () => {
     render(running("Running", null));
     step(2000);
