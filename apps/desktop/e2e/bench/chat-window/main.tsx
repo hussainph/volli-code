@@ -1279,8 +1279,7 @@ interface ChatBench {
 const ISLAND_ARM_CSS: Record<string, string> = {
   on: "",
   hidden: "[data-activity-island] { display: none !important; }",
-  "shimmer-off":
-    ".liquid-island-shimmer .liquid-island-word { animation: none !important; background: none !important; color: var(--muted-foreground) !important; }",
+  "shimmer-off": ".liquid-island-shimmer .liquid-island-glint { display: none !important; }",
   "filters-off": ".liquid-island-material { filter: none !important; }",
 };
 

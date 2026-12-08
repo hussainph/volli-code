@@ -66,6 +66,11 @@
  * filtered material beneath it. The band ramps a quarter of the word wide on
  * each side, enters from the left edge and rests off the right edge for the
  * last third of each cycle.
+ *
+ * Alignment: the window is half the word wide and the copy twice the window,
+ * so window% x 0.5 + copy% = 0 at every keyframe (-100 x 0.5 + 50 and
+ * 350 x 0.5 - 175). The resting transforms are the band's off-edge end, so a
+ * missing or zero-length animation shows a plain muted word.
  */
 .liquid-island-glint {
   display: none;
@@ -84,7 +89,7 @@
   pointer-events: none;
   mask-image: linear-gradient(90deg, transparent, black, transparent);
   mask-repeat: no-repeat;
-  will-change: transform;
+  transform: translateX(350%);
   animation: liquid-island-glint-window var(--duration-activity-shimmer) var(--ease-linear) infinite;
 }
 .liquid-island-shimmer .liquid-island-glint::before {
@@ -96,7 +101,7 @@
   height: 100%;
   white-space: pre;
   color: var(--foreground);
-  will-change: transform;
+  transform: translateX(-175%);
   animation: liquid-island-glint-word var(--duration-activity-shimmer) var(--ease-linear) infinite;
 }
 @keyframes liquid-island-glint-window {

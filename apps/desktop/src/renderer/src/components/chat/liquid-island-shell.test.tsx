@@ -324,7 +324,13 @@ describe("LiquidIslandShell caption fit", () => {
     expect(glint?.dataset.word).toBe("Running");
     expect(glint?.textContent).toBe("");
     expectSettled("Running ls");
-    render(running("Running", "ls"), { reduce: true });
+    render(running("Reading", "a.ts", "call-2"));
+    step(2000);
+    const next = label().querySelector<HTMLElement>(".liquid-island-shimmer .liquid-island-glint");
+    expect(next?.dataset.word).toBe("Reading");
+    expect(next?.textContent).toBe("");
+    expectSettled("Reading a.ts");
+    render(running("Reading", "a.ts", "call-2"), { reduce: true });
     step(100);
     expect(label().querySelector(".liquid-island-shimmer")).toBeNull();
   });
