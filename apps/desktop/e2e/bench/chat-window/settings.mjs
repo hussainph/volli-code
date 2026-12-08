@@ -1,8 +1,8 @@
 /**
  * The activity island's A/B arms for a streaming run (VC-1198). Each removes
  * one cost from the live island through page CSS only, never product code:
- * `hidden` takes the whole island out of paint; `shimmer-off` stops the
- * verb's background-position shimmer; `filters-off` drops the material's two
+ * `hidden` takes the whole island out of paint; `shimmer-off` removes the
+ * verb's compositor glint; `filters-off` drops the material's two
  * drop-shadow filters.
  */
 const ISLAND_ARMS = ["on", "hidden", "shimmer-off", "filters-off"];

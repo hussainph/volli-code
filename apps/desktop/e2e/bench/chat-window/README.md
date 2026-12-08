@@ -94,7 +94,7 @@ Every stream sample runs with a working, active Turn, so the activity island is
 live and each sample reports `island.drawnSteps`, `shimmerSteps` and the captions
 it drew. `--island on|hidden|shimmer-off|filters-off` (default `on`) is the
 island's A/B: page CSS only, never product code. `hidden` takes the island out
-of paint, `shimmer-off` stops the verb's shimmer and `filters-off` drops the
+of paint, `shimmer-off` removes the verb's glint and `filters-off` drops the
 material's drop shadows. Compare arms with `--skip-build` on one build and the
 same trace mode, and repeat each: run-to-run spread on a loaded machine is
 larger than most single-arm differences.
