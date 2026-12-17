@@ -128,6 +128,8 @@ async function openAttachment(
     // watchEvents() is gone (pi-durable 1.5): deltas come from the conversation
     // view's `pi.live` partial, diffed against what this attachment already sent.
     const watch = await root.watch(context, { min: 1 });
+    let closed = false;
+    let failed: unknown;
     const stored = harness.observeCommits({
       advance: (publication) => {
         for (const change of publication.changes)
@@ -139,10 +141,11 @@ async function openAttachment(
           )
             options.onStoredLive?.(change.value as LiveState);
       },
-      end: () => {},
+      // Close ends it `failed` ("session closed"); anything else is a real fault.
+      end: (end) => {
+        if (!closed && "error" in end) failed ??= end.error;
+      },
     });
-    let closed = false;
-    let failed: unknown;
     const seen = new Set<string>();
     const records = () =>
       harness.commit(async () => {
@@ -194,7 +197,10 @@ async function openAttachment(
       return deliveryLine;
     };
     watch.start(async (call) => {
-      if (call.kind !== "value") return;
+      if (call.kind !== "value") {
+        failed ??= call.error;
+        return;
+      }
       // Track identity from this serialized value, never from newer live state.
       // Whole-history repair may have already settled an old value's message:
       // suppress its late deltas instead of emitting after the settled row.
@@ -320,8 +326,8 @@ async function openAttachment(
         if (closed) return;
         closed = true;
         try {
-          await watch.stop();
           stored.detach();
+          await watch.stop();
           await harness.close(context);
         } finally {
           owners.delete(path);

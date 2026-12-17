@@ -36,7 +36,12 @@ const runtime = createDurableSpikeRuntime({
   models,
   checkpointPath: () => join(directory, "execution.sqlite"),
   onStoredLive: (live) => {
-    if (first && scenario === "stream" && live.generation?.message) mark();
+    if (
+      first &&
+      scenario === "stream" &&
+      live.generation?.message?.content.some((block) => block.type === "text" && block.text)
+    )
+      mark(); // a stored partial with text, so the reopen settles it
     if (live.tools?.some((slot) => isCheckpoint(slot.details))) storedEffect();
   },
   probe: {

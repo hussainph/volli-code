@@ -33,7 +33,7 @@ exact-pinned `1.10.0` dependencies for the owned compatibility modules.
 Cancellation uses chord's `Context`, `BACKGROUND_CONTEXT` and `withAbortSignal`
 (`/context`); `JsonValue` comes from `/json` since Chord 1.5.1 made v2 its root.
 Telemetry remains a no-op in this embedding: no exporter or network code is
-added. `diff@8.0.4` and `typebox@1.3.27` are exact baseline dependencies of the
+added. `diff@8.0.4` and `typebox@1.4.4` are exact baseline dependencies of the
 copied edit/tool contracts. The coding-agent TUI, client and protocol packages
 remain absent. `@earendil-works/pi-durable@1.10.0` remains a development-only benchmark
 dependency, not an executor: the VC-497 spike in `bench/pi-durable` follows the
