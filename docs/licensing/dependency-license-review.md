@@ -90,7 +90,7 @@ and its AGPL dependency outright, which is why that section now reads as history
 
 `sharp` reaches its image codecs through two optional packages: `@img/sharp-darwin-arm64`
 (Apache-2.0, the `.node` addon) and `@img/sharp-libvips-darwin-arm64` (**LGPL-3.0-or-later**, the
-prebuilt `libvips-cpp.8.18.7.dylib`). Both are listed in `apps/desktop/package.json`'s
+prebuilt `libvips-cpp.8.18.8.dylib`). Both are listed in `apps/desktop/package.json`'s
 `optionalDependencies` and both ship in the `.dmg`.
 
 Verified by reading the installed package:
@@ -101,7 +101,7 @@ Verified by reading the installed package:
 - Eight of the twenty-nine components are under an LGPL: `fribidi`, `glib`, `libexif`, `libheif`,
   `librsvg`, `pango`, `proxy-libintl`, and `libvips` itself. The README adds that LGPLv3 is reached
   "via the 'any later version' clause of the LGPLv2 or LGPLv2.1".
-- The addon reaches the library through the Mach-O load command `@rpath/libvips-cpp.8.18.7.dylib`.
+- The addon reaches the library through the Mach-O load command `@rpath/libvips-cpp.8.18.8.dylib`.
   It is **dynamically linked**, not statically bound.
 
 Where it is used: `packages/agent-runtime/src/pi/read-image-processor.ts`, which resizes and
@@ -162,6 +162,28 @@ copies and forbidden entitlement remain asserted by `check:licenses`. Updated th
 relink examples to 8.18.7. The actual signed-app swap is prior evidence (§B2), not a
 new local Electron run; the library-validation probe and Electron packaging/smokes
 remain CI evidence. No hardening is relaxed.
+
+### 1.3.5 update review (VC-1282, 2026-12-17)
+
+Compared `npm pack @img/sharp-libvips-darwin-arm64@1.3.4` with 1.3.5 (`diff -r`). Same file
+list: `package.json`, `README.md`, `versions.json`, `lib/index.js`, one glib header, the dylib,
+still no license text. The manifest changes only version and binary export
+(`libvips-cpp.8.18.8.dylib`). The README is byte-identical (SHA-256
+`5dd6d3c034f925604681d49b7bedc71bd08dcf3d0cfc6d16b9f0569497d700dc` for both), so the 29
+components, the eight LGPL rows, cairo's MPL-1.1 row and the "any later version" paragraph are
+unchanged. `versions.json` keeps the same 28 keys; cairo stays 1.18.6, so the LGPL-2.1
+election stands. Version-only moves among the LGPL components: fribidi 1.0.18, glib 2.91.0,
+libheif 1.23.7, librsvg 2.63.4, libvips 8.18.8.
+
+Read the [v1.3.4...v1.3.5 compare](https://github.com/lovell/sharp-libvips/compare/v1.3.4...v1.3.5)
+of `build/posix.sh`. Every LGPL source URL template is unchanged, and the glib and libvips
+patches are the same addresses. The recipe **drops** the librsvg embedded-image memory-limit
+patch, so it leaves our source directions. Other recipe changes touch non-LGPL components
+(libultrahdr's patch address), Linux-only link flags and `SOURCE_DATE_EPOCH`.
+
+`relink-libvips.sh` discovers `libvips-cpp.*.dylib`, so 8.18.8 needs no algorithm change; its
+examples now name 8.18.8. astro and miniflare (docs and website devDependencies) still pin sharp
+0.35.5, so 1.3.4 stays installed there, never shipped, and stays in the reviewed versions.
 
 ### What LGPLv3 section 4 asks for, and where each part stands
 

@@ -11,9 +11,9 @@
 Volli Code includes **libvips**, bundled together with its own
 dependencies as a single prebuilt shared library:
 
-    lib/libvips-cpp.8.18.7.dylib
+    lib/libvips-cpp.8.18.8.dylib
 
-It is supplied by the npm package `@img/sharp-libvips-darwin-arm64@1.3.4`,
+It is supplied by the npm package `@img/sharp-libvips-darwin-arm64@1.3.5`,
 published under **LGPL-3.0-or-later**, and built from
 <https://github.com/lovell/sharp-libvips>.
 
@@ -55,19 +55,19 @@ build script listed at the end, at exactly the version shown.
 | Component | Version | Source |
 | --- | --- | --- |
 | cairo | 1.18.6 | <https://cairographics.org/releases/cairo-1.18.6.tar.xz> |
-| fribidi | 1.0.17 | <https://github.com/fribidi/fribidi/releases/download/v1.0.17/fribidi-1.0.17.tar.xz> |
-| glib | 2.90.0 | <https://download.gnome.org/sources/glib/2.90/glib-2.90.0.tar.xz> |
+| fribidi | 1.0.18 | <https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz> |
+| glib | 2.91.0 | <https://download.gnome.org/sources/glib/2.91/glib-2.91.0.tar.xz> |
 | libexif | 0.6.26 | <https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.xz> |
-| libheif | 1.23.5 | <https://github.com/strukturag/libheif/releases/download/v1.23.5/libheif-1.23.5.tar.gz> |
-| librsvg | 2.63.2 | <https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.2.tar.xz> |
-| libvips | 8.18.7 | <https://github.com/libvips/libvips/releases/download/v8.18.7/vips-8.18.7.tar.xz> |
+| libheif | 1.23.7 | <https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz> |
+| librsvg | 2.63.4 | <https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.4.tar.xz> |
+| libvips | 8.18.8 | <https://github.com/libvips/libvips/releases/download/v8.18.8/vips-8.18.8.tar.xz> |
 | pango | 1.58.2 | <https://download.gnome.org/sources/pango/1.58/pango-1.58.2.tar.xz> |
 | proxy-libintl | 0.5 | <https://github.com/frida/proxy-libintl/archive/0.5.tar.gz> |
 
 The library is **not** compiled from those tarballs unmodified, so the tarballs alone are not
-the whole of the source. It is built by the sharp-libvips build scripts, version 1.3.4:
+the whole of the source. It is built by the sharp-libvips build scripts, version 1.3.5:
 
-  <https://github.com/lovell/sharp-libvips/archive/refs/tags/v1.3.4.tar.gz>
+  <https://github.com/lovell/sharp-libvips/archive/refs/tags/v1.3.5.tar.gz>
 
 You need that as well: it carries the configure flags, the source edits applied during the
 build, and the exact way the components are linked together into one library.
@@ -76,7 +76,6 @@ These components are patched before they are compiled. The patches are part of t
 you are entitled to, and are applied by the build script above:
 
   - glib: <https://gist.github.com/kleisauke/284d685efa00908da99ea6afbaaf39ae/raw/bdad5489a61c217850631571caf57f5db6ea8b2c/glib-without-gregex.patch>
-  - librsvg: <https://github.com/GNOME/librsvg/commit/9106011db93d701728ac2c9da50c9ab2c1bb5dc6.patch>
   - libvips: <https://gist.githubusercontent.com/lovell/313a6901e9db1bf285f2a1f1180499e4/raw/3988223c7dfa4d22745d9392034b0117abef1446/libvips-cpp-soversion.patch>
 
 ### If any of those addresses has gone

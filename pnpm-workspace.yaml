@@ -34,8 +34,8 @@ allowBuilds:
   workerd: true
 
 catalog:
-  "@types/node": ^26.6.6
-  "@types/react": ^19.3.0
+  "@types/node": ^26.6.12
+  "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
   typescript: ~7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0
@@ -98,8 +98,8 @@ overrides:
   # GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j (3.4.x is end of line).
   # Monaco never imports this npm copy; its embedded sanitizer is separate
   # (VC-600). Remove when Monaco's dependency is patched (0.58.0 still pins
-  # 3.4.17).
-  "monaco-editor@0.57.0>dompurify": "3.5.1"
+  # 3.4.17; VC-1282 moved the selector to it).
+  "monaco-editor@0.58.0>dompurify": "3.5.1"
   # VC-1273 / GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh (and 7.1.1's
   # GHSA-w3gc-668g-rf8f), all Windows-only: @earendil-works/pi-mcp pins
   # cross-spawn 7.0.6 exactly (1.5.0 through 1.7.0), so neither re-resolution
@@ -115,8 +115,9 @@ overrides:
   "ws@>=8.0.0 <8.23.0": "8.23.1"
   # VC-963: sandbox-runtime imports zod/v3, an API also shipped by Zod 4. Upgrade
   # its 3.x package without changing that API; GHSA-mrhx-c7xc-m3w5.
-  # Remove once the parent declares a patched Zod package itself.
-  "@anthropic-ai/sandbox-runtime@0.0.81>zod": "4.6.7"
+  # 0.0.83 (VC-1282) still declares zod 3.x. Remove once the parent declares
+  # a patched Zod package itself.
+  "@anthropic-ai/sandbox-runtime@0.0.83>zod": "4.6.7"
   # VC-963: Miniflare's exact pin cannot float to the content-encoding/EventSource/
   # SRI fixes (GHSA-xjj6-f33q-929c, GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472).
   # VC-1265: undici 7.30.2 and 8.12.4 fix the redirect-cache, credential-
@@ -124,12 +125,11 @@ overrides:
   # GHSA-7xg3-fphp-28hg, GHSA-5rm8-gv32-r954, GHSA-9v6h-8rgp-m69f,
   # GHSA-3g9m-rv3r-w5w2, GHSA-r4pc-4jcp-7pqc). Pi 1.6 took 8.12.4 for its CLI
   # only; the Pi packages Volli consumes carry no undici.
-  # 7.x consumers are pinned per parent: pnpm applies a range selector to any
-  # dependency whose range intersects it, so a bare `undici@<7.30.2` would also
-  # catch openai's optional `>=5 <9` peer and move it down a major.
-  # Remove each once its parent declares a patched undici itself.
-  "miniflare@5.20261012.1-beta>undici": "7.30.2"
-  "miniflare@5.20261104.0-beta>undici": "7.30.2"
+  # 7.x consumers were pinned per parent (the two Miniflare betas), because
+  # pnpm applies a range selector to any dependency whose range intersects it,
+  # so a bare `undici@<7.30.2` would also catch openai's optional `>=5 <9` peer
+  # and move it down a major. VC-1282 dropped those entries: Miniflare
+  # 5.20261208.1 declares undici 8.13.1 itself. Pin a new 7.x parent the same way.
   # 8.x consumers (jsdom, unifont, and openai's optional peer, which this
   # selector's intersection keeps on 8.x). Remove once jsdom and unifont
   # require >=8.12.4.
@@ -182,7 +182,7 @@ overrides:
   # close: the window stopped taking clicks. Keep this equal to the
   # react-dialog radix-ui resolves; desktop's overlay-stack test fails on a
   # second copy.
-  "cmdk@1.1.1>@radix-ui/react-dialog": "1.3.1"
+  "cmdk@1.1.1>@radix-ui/react-dialog": "1.3.5"
   # One shiki 4 in the tree, ever. streamdown's dist types import bare "shiki"
   # and resolve whatever pnpm's hidden hoist holds — when a transitive range
   # (docs-site expressive-code) re-resolved to 4.4.3 beside the app's then-4.3.1,
@@ -192,11 +192,11 @@ overrides:
   #
   # 4.4.3 was the deliberate retake (VC-211, taking over Dependabot #418).
   # The desktop app's shiki/@shikijs/{langs,monaco,themes} pins now move to
-  # 4.6.0 together with this override. The override stays rather than being
+  # 4.6.1 together with this override. The override stays rather than being
   # deleted — without it the next shiki 4.x release re-splits the
   # tree exactly as before, because the app pins exactly while the transitive
   # ranges float. Keep this equal to the desktop pins; never let them drift.
-  "shiki@^4": "4.6.0"
+  "shiki@^4": "4.6.1"
 
 packageExtensions:
   vite-plus@*:

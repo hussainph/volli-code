@@ -122,6 +122,7 @@ function sample(validator: ValidatorJSON, at: string, fill?: ArgumentFill): Valu
       return sampleFields(validator.value, at, fill);
     case "id":
     case "commitTs":
+    case "function":
       throw new Error(`${at}: no generated sample for a \`${validator.type}\` argument yet.`);
   }
 }
