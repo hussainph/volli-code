@@ -313,8 +313,10 @@ describe("the server table", () => {
     await act(async () => vi.advanceTimersByTime(1_001));
     expect(dialog().textContent).toContain("Refreshed 1m ago");
     // Model a suspended page: the next callback sees the jumped wall clock.
+    // Every pending timer, not the next one: jsdom's focus fixup queues a
+    // rendering frame beside the ticker.
     vi.setSystemTime(now + 3_600_000);
-    await act(async () => vi.advanceTimersToNextTimer());
+    await act(async () => vi.runOnlyPendingTimers());
     expect(dialog().textContent).toContain("Refreshed 1h ago");
     await click(button("Cancel", dialog()));
     await act(async () => vi.runOnlyPendingTimers());
@@ -1368,8 +1370,10 @@ describe("recent activity (VC-380)", () => {
     await act(async () => vi.advanceTimersByTime(1_001));
     expect(text().match(/1m ago/g)).toHaveLength(2);
     // Model a suspended page: the next callback sees the jumped wall clock.
+    // Every pending timer, not the next one: jsdom's focus fixup queues a
+    // rendering frame beside the ticker.
     vi.setSystemTime(now + 3_600_000);
-    await act(async () => vi.advanceTimersToNextTimer());
+    await act(async () => vi.runOnlyPendingTimers());
     expect(text().match(/1h ago/g)).toHaveLength(2);
     expect(list).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(1);
