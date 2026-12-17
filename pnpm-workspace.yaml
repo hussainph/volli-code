@@ -87,12 +87,6 @@ overrides:
   "@earendil-works/pi-ai@^1": "1.10.0"
   "@earendil-works/pi-telemetry@^1": "1.10.0"
   "@earendil-works/chord@^1": "1.10.0"
-  # The VC-497 Durable spike (bench/pi-durable, dev-only) is written against
-  # pi-durable 1.0.0, which imports `copyJson`/`replicatedState` from Chord's
-  # root; Chord 1.7 moved them. Keep that spike on the last Chord it ran with.
-  # Remove when bench/pi-durable is ported to pi-durable >=1.6.1 (whose own
-  # Chord pin then aligns with the family) or deleted with its dev dependency.
-  "@earendil-works/pi-durable@1.0.0>@earendil-works/chord": "1.5.0"
   # VC-963 / VC-1273: Monaco pins DOMPurify exactly; 3.5.1 fixes
   # GHSA-cg2g-xh64-v4q7, GHSA-mrv2-3pqr-j5jr, GHSA-c6gr-qvv4-5v3f,
   # GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j (3.4.x is end of line).

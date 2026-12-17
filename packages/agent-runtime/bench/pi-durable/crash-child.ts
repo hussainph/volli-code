@@ -18,29 +18,40 @@ const translator = new RuntimeObservationTranslator({
   now: () => 0,
 });
 const facts: TranslatedObservation[] = [];
-const eventTypes: string[] = [];
 let marked = false;
 const mark = () => {
   if (marked) return;
   marked = true;
   process.send?.({ type: "checkpoint" });
 };
+let storedEffect!: () => void;
+const effectStored = new Promise<void>((resolve) => {
+  storedEffect = resolve;
+});
+const isCheckpoint = (details: unknown) =>
+  typeof details === "object" && details !== null && "checkpoint" in details;
 const runtime = createDurableSpikeRuntime({
   enabled: true,
   fallback,
   models,
   checkpointPath: () => join(directory, "execution.sqlite"),
-  onEvents: (types) => {
-    eventTypes.push(...types);
-    if (first && scenario === "stream" && types.includes("message_update")) mark();
+  onStoredLive: (live) => {
+    if (
+      first &&
+      scenario === "stream" &&
+      live.generation?.message?.content.some((block) => block.type === "text" && block.text)
+    )
+      mark(); // a stored partial with text, so the reopen settles it
+    if (live.tools?.some((slot) => isCheckpoint(slot.details))) storedEffect();
   },
   probe: {
     beforeEffect: async (name) => {
       await appendFile(join(directory, "invocations.txt"), `${name}\n`);
     },
     afterEffect: async (_name, publish) => {
-      await publish(); // details() awaits committed output, not merely a buffered chunk
+      await publish(); // details() resolves at adoption; storage follows later
       if (first) {
+        await effectStored; // the running output and details are durable now
         mark();
         await new Promise<void>(() => {});
       }
@@ -76,7 +87,7 @@ try {
 }
 await writeFile(
   join(directory, "result.json"),
-  JSON.stringify({ once, again, facts, eventTypes, invocations, retriedModelCalls }, null, 2),
+  JSON.stringify({ once, again, facts, invocations, retriedModelCalls }, null, 2),
 );
 process.send?.({ type: "finished" });
 process.disconnect?.();
