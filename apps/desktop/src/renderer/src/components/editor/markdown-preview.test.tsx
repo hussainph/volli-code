@@ -147,7 +147,10 @@ describe("MarkdownPreview — the README the ticket started from", () => {
   });
 
   it("reads a ticket's own worktree copy when it is opened from one", async () => {
-    await preview("![shot](docs/board.png)", { relPath: "docs/guide.md", ticketId: "VC-307" });
+    // Relative to the markdown file's own directory. This read `docs/board.png`
+    // until Streamdown 2.8: its processor cache keyed plugins by name, so this
+    // render reused an earlier README-rooted pass and the bug hid (VC-1282).
+    await preview("![shot](board.png)", { relPath: "docs/guide.md", ticketId: "VC-307" });
 
     expect(read).toHaveBeenCalledWith({
       projectId: "project-1",

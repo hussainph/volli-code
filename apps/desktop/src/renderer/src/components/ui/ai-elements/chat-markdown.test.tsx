@@ -61,6 +61,21 @@ describe("chat markdown overrides", () => {
     expect(render(`![shot](${blobUrl(hash)})`)).toContain(`src="${blobUrl(hash)}"`);
   });
 
+  /*
+   * rehype-harden 1.1.12 blocks every image scheme but http(s), data and blob,
+   * so the chain carries `volli-blob:` across it under a per-run https stand-in
+   * (VC-1282). A message that writes the stand-in's shape itself must not be
+   * restored to an attachment it never named.
+   */
+  it("restores only the attachment images it carried past the hardener", () => {
+    const hash = "b".repeat(64);
+    const forged = "https://app-image.invalid/00000000-0000-4000-8000-000000000000/0";
+    const html = render(`![shot](${blobUrl(hash)}) ![forged](${forged})`);
+    expect(html).toContain(`src="${blobUrl(hash)}"`);
+    expect(html.match(/volli-blob:/g)).toHaveLength(1);
+    expect(html).not.toContain("app-image.invalid");
+  });
+
   it("renders an inline data image", () => {
     const src = "data:image/png;base64,iVBORw0KGgo=";
     expect(render(`![dot](${src})`)).toContain(`src="${src}"`);

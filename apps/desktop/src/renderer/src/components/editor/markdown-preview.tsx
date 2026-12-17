@@ -50,6 +50,7 @@ import {
 } from "@renderer/components/ui/ai-elements/chat-markdown";
 import {
   parsePreviewImageSrc,
+  PREVIEW_IMAGE_SCHEME,
   previewImageDisplay,
   previewImageNotice,
   type PreviewImageDisplay,
@@ -85,7 +86,7 @@ export interface MarkdownPreviewProps {
 export function MarkdownPreview({ projectId, ticketId, relPath, text }: MarkdownPreviewProps) {
   const segments = React.useMemo(() => previewSegments(text), [text]);
   const rehypePlugins = React.useMemo(
-    () => sanitizedRehypePlugins([previewHardeningPlugin(relPath)]),
+    () => sanitizedRehypePlugins([previewHardeningPlugin(relPath)], [PREVIEW_IMAGE_SCHEME]),
     [relPath],
   );
   const file = React.useMemo<PreviewFile>(
