@@ -1,5 +1,5 @@
 diff --git a/dist/declarations.d.ts b/dist/declarations.d.ts
-index 68b2686..490ad8a 100644
+index 274be0a..bc6ada0 100644
 --- a/dist/declarations.d.ts
 +++ b/dist/declarations.d.ts
 @@ -4,6 +4,8 @@ import type { CodemodeJsonSchema, CodemodeTool } from "./types.ts";
@@ -32,9 +32,9 @@ index 68b2686..490ad8a 100644
 +    legacy?: boolean;
 +}): string;
  /**
-  * Convert a JSON Schema to a TypeScript type expression: objects on one line (`{ a: string; b?: number; }`) with properties sorted by name,
-  * or one property per line with `//` comments when a property has a description or constraints the
-@@ -38,6 +44,7 @@ export declare function renderToolOutputType(schema: CodemodeJsonSchema | undefi
+  * What a call of tool `name` resolves to, in one line, or undefined for a string (a tool's text output, which hosts
+  * tell the model is the default): the field names of an object
+@@ -46,6 +52,7 @@ export declare function describeToolOutput(name: string, schema: CodemodeJsonSch
   * and renders as `unknown` if it is still too long.
   */
  export declare function schemaToType(schema: CodemodeJsonSchema, options?: {
@@ -43,7 +43,7 @@ index 68b2686..490ad8a 100644
  }): string;
  /**
 diff --git a/dist/declarations.js b/dist/declarations.js
-index 6b9041f..98a3bf2 100644
+index 5d34380..370662e 100644
 --- a/dist/declarations.js
 +++ b/dist/declarations.js
 @@ -36,21 +36,21 @@ export function renderDeclarations(options) {
@@ -82,7 +82,7 @@ index 6b9041f..98a3bf2 100644
  }
  /**
   * A tool's sample: the description followed by the tool's declaration. Used for tool
-@@ -76,15 +76,27 @@ export function renderToolSample(tool, options = {}) {
+@@ -76,8 +76,20 @@ export function renderToolSample(tool, options = {}) {
      return `${tool.description?.trim() ?? ""}\n\ncodemode tool declaration:\n\`\`\`ts\n${declaration}\n\`\`\``;
  }
  /** The type a tool call resolves to: the output schema's type, and `unknown` without a schema. */
@@ -99,11 +99,17 @@ index 6b9041f..98a3bf2 100644
 +        }
 +    }
 +    return schema === undefined ? "unknown" : schemaToType(schema, options);
- }
--function renderGlobal(head, global, indent) {
++}
 +function isObject(value) {
 +    return typeof value === "object" && value !== null && !Array.isArray(value);
-+}
+ }
+ /**
+  * What a call of tool `name` resolves to, in one line, or undefined for a string (a tool's text output, which hosts
+@@ -153,12 +165,12 @@ function followRef(schema, root) {
+     }
+     return current;
+ }
+-function renderGlobal(head, global, indent) {
 +function renderGlobal(head, global, indent, options) {
      if (global.signature !== undefined) {
          return `${docComment(global.description, indent)}${indent}${head}${global.signature};`;
@@ -115,7 +121,7 @@ index 6b9041f..98a3bf2 100644
      return `${docComment(global.description, indent)}${indent}${head}(args: ${input}): Promise<${output}>;`;
  }
  function docComment(description, indent) {
-@@ -114,10 +126,12 @@ function union(types) {
+@@ -188,10 +200,12 @@ function union(types) {
   * and renders as `unknown` if it is still too long.
   */
  export function schemaToType(schema, options = {}) {
@@ -130,7 +136,7 @@ index 6b9041f..98a3bf2 100644
      const untagged = render(false);
      return untagged.length <= options.maxChars ? untagged : "unknown";
  }
-@@ -310,7 +324,7 @@ function objectType(schema, context) {
+@@ -384,7 +398,7 @@ function objectType(schema, context) {
          return "{}";
      const comments = names.map((name) => {
          const lines = descriptionOf(properties[name])
@@ -154,10 +160,10 @@ index 283bcd1..ee0be5c 100644
      private readonly running;
      private closed;
 diff --git a/dist/runtime/execution.js b/dist/runtime/execution.js
-index 2702b14..5f7e4b1 100644
+index 5203f0f..6a6fa58 100644
 --- a/dist/runtime/execution.js
 +++ b/dist/runtime/execution.js
-@@ -128,11 +128,16 @@ class Execution {
+@@ -129,11 +129,16 @@ class Execution {
      signal;
      timer;
      output = [];
@@ -174,9 +180,9 @@ index 2702b14..5f7e4b1 100644
          this.promise = new Promise((resolve) => {
              this.resolveResult = resolve;
          });
-@@ -163,6 +168,9 @@ class Execution {
-             })),
+@@ -166,6 +171,9 @@ class Execution {
              globals: options.globals.map((global) => ({ name: global.name, spread: global.spread === true })),
+             pendingNamespaces: [...options.pendingNamespaces],
              memoryLimitBytes: options.memoryLimitBytes,
 +            maxOutputChars: options.maxOutputChars,
 +            maxCallChars: options.maxCallChars,
@@ -184,7 +190,7 @@ index 2702b14..5f7e4b1 100644
              store: options.store,
              ...(options.deterministic ? { deterministic: options.deterministic } : {}),
          };
-@@ -258,9 +266,18 @@ class Execution {
+@@ -261,9 +269,18 @@ class Execution {
              throw new BridgeError("unknown message from the worker");
          switch (message.type) {
              case "output":
@@ -203,7 +209,7 @@ index 2702b14..5f7e4b1 100644
                  if (this.pending.has(message.id))
                      throw new BridgeError(`duplicate call id ${message.id}`);
                  if (this.control)
-@@ -283,11 +300,20 @@ class Execution {
+@@ -286,11 +303,20 @@ class Execution {
          }
      }
      handleDone(message) {
@@ -225,7 +231,7 @@ index 2702b14..5f7e4b1 100644
          const value = message.value === undefined ? undefined : parseBridgeJson(message.value, "return value");
          this.finish(undefined, value, parseStoreWrites(message.writes), message.during);
      }
-@@ -383,12 +409,18 @@ export class CodemodeSandboxBase {
+@@ -395,12 +421,18 @@ export class CodemodeSandboxBase {
      globalsByName = new Map();
      timeoutMs;
      memoryLimitBytes;
@@ -244,7 +250,7 @@ index 2702b14..5f7e4b1 100644
          this.launch = launch;
          for (const tool of options.tools ?? [])
              this.registerTool(tool);
-@@ -428,6 +460,9 @@ export class CodemodeSandboxBase {
+@@ -441,6 +473,9 @@ export class CodemodeSandboxBase {
              timeoutMs: options.timeoutMs ?? this.timeoutMs,
              signal: options.signal,
              memoryLimitBytes: this.memoryLimitBytes,
@@ -254,7 +260,7 @@ index 2702b14..5f7e4b1 100644
              store: serializeStore(options.store),
              launch: this.launch,
          });
-@@ -470,6 +505,9 @@ export class CodemodeSandboxBase {
+@@ -484,6 +519,9 @@ export class CodemodeSandboxBase {
              timeoutMs: options.timeoutMs ?? Number.POSITIVE_INFINITY,
              signal: options.signal,
              memoryLimitBytes: this.memoryLimitBytes,
@@ -265,7 +271,7 @@ index 2702b14..5f7e4b1 100644
              deterministic: { startedAt: options.startedAt, seed: options.seed },
              control: { onStarted: options.onStarted, onCall: options.onCall, onIdle: options.onIdle },
 diff --git a/dist/runtime/prelude-source.js b/dist/runtime/prelude-source.js
-index 213310d..f3df22c 100644
+index ddcb7b2..354c29f 100644
 --- a/dist/runtime/prelude-source.js
 +++ b/dist/runtime/prelude-source.js
 @@ -8,8 +8,8 @@
@@ -279,7 +285,7 @@ index 213310d..f3df22c 100644
   * successfully. `console.*` appends text items marked as console output.
   *
   * `store(key, value)` and `load(key)` are synchronous: they work on a snapshot of
-@@ -205,7 +205,13 @@ export const PRELUDE_SOURCE = `(function (bridge, toolsJson, globalsJson, storeJ
+@@ -223,7 +223,13 @@ export const PRELUDE_SOURCE = `(function (bridge, toolsJson, globalsJson, storeJ
  				}
  				const id = nextId++;
  				pending.set(id, { resolve, reject });
@@ -294,7 +300,7 @@ index 213310d..f3df22c 100644
  			});
  	}
  
-@@ -400,31 +406,13 @@ export const PRELUDE_SOURCE = `(function (bridge, toolsJson, globalsJson, storeJ
+@@ -498,31 +504,13 @@ export const PRELUDE_SOURCE = `(function (bridge, toolsJson, globalsJson, storeJ
  	];
  
  	function image(value) {
@@ -333,12 +339,12 @@ index 213310d..f3df22c 100644
  
  	function exit() {
 diff --git a/dist/runtime/protocol.d.ts b/dist/runtime/protocol.d.ts
-index beb194e..fccc5fc 100644
+index 62750dc..b08f8e9 100644
 --- a/dist/runtime/protocol.d.ts
 +++ b/dist/runtime/protocol.d.ts
-@@ -22,6 +22,11 @@ export interface VmStartData {
-         spread: boolean;
-     }[];
+@@ -24,6 +24,11 @@ export interface VmStartData {
+     /** Namespaces whose tools may arrive while the script runs: their undeclared members call by name. */
+     pendingNamespaces: string[];
      memoryLimitBytes: number | undefined;
 +    /** Volli's host-configured bounds, enforced before posting from the VM's thread. */
 +    maxOutputChars?: number;
@@ -349,7 +355,7 @@ index beb194e..fccc5fc 100644
      store: Record<string, string>;
      /**
 diff --git a/dist/runtime/vm.js b/dist/runtime/vm.js
-index 929527b..1522d70 100644
+index d188a26..849a1a4 100644
 --- a/dist/runtime/vm.js
 +++ b/dist/runtime/vm.js
 @@ -114,6 +114,75 @@ function describeException(error) {
@@ -524,7 +530,7 @@ index 929527b..1522d70 100644
 +        if (data.initializationCode !== undefined)
 +            vm.evalCode(data.initializationCode, "codemode-init.js").dispose();
          // These handles live as long as the VM, which the caller disposes as a whole.
-         api = vm.withScope((scope) => scope.escape(vm.callFunction(vm.evalCode(PRELUDE_SOURCE, "codemode-prelude.js"), vm.undefined, bridge, vm.newString(JSON.stringify(data.tools)), vm.newString(JSON.stringify(data.globals)), vm.newString(JSON.stringify(data.store)))));
+         api = vm.withScope((scope) => scope.escape(vm.callFunction(vm.evalCode(PRELUDE_SOURCE, "codemode-prelude.js"), vm.undefined, bridge, vm.newString(JSON.stringify(data.tools)), vm.newString(JSON.stringify(data.globals)), vm.newString(JSON.stringify(data.store)), vm.newString(JSON.stringify(data.pendingNamespaces)))));
          settle = api.getProp("settle");
 @@ -276,7 +368,7 @@ export async function startVm(options) {
          catch (error) {
@@ -536,7 +542,7 @@ index 929527b..1522d70 100644
          }
          vm.callFunction(run, api, fn).dispose();
 diff --git a/dist/types.d.ts b/dist/types.d.ts
-index 76b5c58..35ebc1a 100644
+index ce3493c..7732b11 100644
 --- a/dist/types.d.ts
 +++ b/dist/types.d.ts
 @@ -124,6 +124,19 @@ export interface CodemodeSandboxBaseOptions {

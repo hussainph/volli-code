@@ -5,6 +5,7 @@ import {
   McpConnectionClosedError,
   McpError,
   McpHttpError,
+  McpInitializeRejectedError,
   McpSessionExpiredError,
   McpTimeoutError,
   type JsonRpcMessage,
@@ -301,6 +302,24 @@ describe("structural protocol-era refusals (VC-479)", () => {
   it("recognizes a stdio version error regardless of its prose", () => {
     const error = new McpError(-32022, "Version refused", data);
     expect(classifyMcpConnectionError(error, server)).toBeInstanceOf(McpProtocolEraError);
+  });
+
+  it("classifies a failed server/discover fallback by the initialize refusal before it", () => {
+    const discoverError = new McpHttpError(400, "Bad request", "{}");
+    const modern = new McpError(-32022, "Version refused", data);
+    expect(
+      classifyMcpConnectionError(
+        new McpInitializeRejectedError("Version refused", modern, discoverError),
+        server,
+      ),
+    ).toBeInstanceOf(McpProtocolEraError);
+    const plain = new McpHttpError(400, "Bad request", "Upstream failed");
+    expect(
+      classifyMcpConnectionError(
+        new McpInitializeRejectedError("Bad request", plain, discoverError),
+        server,
+      ),
+    ).toBe(plain);
   });
 
   it.each([1, "request", null, undefined])(

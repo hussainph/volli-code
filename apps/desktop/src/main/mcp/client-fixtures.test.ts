@@ -1,4 +1,4 @@
-import { McpError, McpHttpError } from "@earendil-works/pi-mcp";
+import { McpHttpError } from "@earendil-works/pi-mcp";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
@@ -295,7 +295,9 @@ describe("refusals the client names (VC-470, structural since VC-479)", () => {
     ).rejects.toBeInstanceOf(McpProtocolEraError);
   });
 
-  it("does not infer an era from a stdio method error even when its data names the modern revision", async () => {
+  // A method error alone names no era; since pi-mcp 1.8 the server proves its
+  // revision by answering the `server/discover` that follows, and is named by that.
+  it("names a modern-only stdio server by its server/discover answer, not by a method error's data", async () => {
     const fixture = fileURLToPath(
       new URL(
         "../../../../../packages/host-core/src/mcp/fixtures/protocol-era-server.mjs",
@@ -317,7 +319,7 @@ describe("refusals the client names (VC-470, structural since VC-479)", () => {
         process.cwd(),
         new AbortController().signal,
       ),
-    ).rejects.toBeInstanceOf(McpError);
+    ).rejects.toBeInstanceOf(McpProtocolEraError);
   });
 
   it("names a structured modern-only HTTP 400 refusal instead of failing opaquely", async () => {
