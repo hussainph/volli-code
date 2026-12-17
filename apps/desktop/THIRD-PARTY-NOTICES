@@ -5,7 +5,7 @@ Generated file. Do not edit by hand.
   verify:      pnpm run check:notices
 
 Scope: the macOS arm64 Volli Code application bundle (app id app.volli.desktop).
-It covers 464 third-party packages: the production dependency closure
+It covers 455 third-party packages: the production dependency closure
 of the desktop app and of the bundled `volli` CLI, the native platform packages
 electron-builder ships as binaries, the build-time sources whose output is part of
 the bundle, and the vendored material recorded in apps/desktop/notices/sources.json.
@@ -54,7 +54,7 @@ they are listed so the index accounts for every module in the bundle.
   @volli/shared
 
 =========================================================================================================
-2. PACKAGE INDEX (464 packages)
+2. PACKAGE INDEX (455 packages)
 =========================================================================================================
 
   <package>@<version>  <licence declared by the package>  [how it reaches the .app]
@@ -64,8 +64,6 @@ they are listed so the index accounts for every module in the bundle.
   @ai-sdk/provider-utils@5.0.75  Apache-2.0  [bundled into a chunk]
   @anthropic-ai/sandbox-runtime@0.0.81  Apache-2.0  [bundled into a chunk]
   @anthropic-ai/sdk@0.129.0  MIT  [bundled into a chunk]
-  @asamuzakjp/css-color@7.1.6  MIT  [node_modules tree]
-  @asamuzakjp/dom-selector@10.0.3  MIT  [node_modules tree]
   @aws-sdk/client-bedrock-runtime@3.1127.0  Apache-2.0  [bundled into a chunk]
   @aws-sdk/core@3.978.3  Apache-2.0  [bundled into a chunk]
   @aws-sdk/credential-provider-env@3.972.74  Apache-2.0  [bundled into a chunk]
@@ -88,13 +86,6 @@ they are listed so the index accounts for every module in the bundle.
   @aws-sdk/xml-builder@3.972.41  Apache-2.0  [bundled into a chunk]
   @aws/lambda-invoke-store@0.3.0  Apache-2.0  [bundled into a chunk]
   @babel/runtime@7.29.10  MIT  [bundled into a chunk]
-  @bramus/specificity@2.4.2  MIT  [node_modules tree]
-  @csstools/color-helpers@6.1.2  MIT-0  [node_modules tree]
-  @csstools/css-calc@3.4.3  MIT  [node_modules tree]
-  @csstools/css-color-parser@4.2.6  MIT  [node_modules tree]
-  @csstools/css-parser-algorithms@4.0.2  MIT  [node_modules tree]
-  @csstools/css-syntax-patches-for-csstree@1.1.15  MIT-0  [node_modules tree]
-  @csstools/css-tokenizer@4.0.2  MIT  [node_modules tree]
   @dnd-kit/accessibility@3.1.1  MIT  [bundled into a chunk]
   @dnd-kit/core@6.3.1  MIT  [bundled into a chunk]
   @dnd-kit/modifiers@9.0.0  MIT  [bundled into a chunk]
@@ -259,14 +250,15 @@ they are listed so the index accounts for every module in the bundle.
   aria-hidden@1.2.6  MIT  [bundled into a chunk]
   bail@2.0.2  MIT  [bundled into a chunk]
   base64-js@1.5.1  MIT  [bundled into a chunk]
+  bcp-47@3.0.1  MIT  [node_modules tree]
+  bcp-47-match@3.0.0  MIT  [node_modules tree]
   better-sqlite3@13.0.3  MIT  [node_modules tree, unpacked from the asar]
-  bidi-js@1.1.0  MIT  [node_modules tree]
   bignumber.js@9.3.1  MIT  [bundled into a chunk]
   bowser@2.14.1  MIT  [bundled into a chunk]
   buffer-equal-constant-time@1.0.1  BSD-3-Clause  [bundled into a chunk]
   builder-util-runtime@9.7.0  MIT  [node_modules tree]
   ccount@2.0.1  MIT  [bundled into a chunk]
-  character-entities@2.0.2  MIT  [bundled into a chunk]
+  character-entities@2.0.2  MIT  [node_modules tree]
   character-entities-html4@2.1.0  MIT  [bundled into a chunk]
   character-entities-legacy@3.0.0  MIT  [bundled into a chunk]
   character-reference-invalid@2.0.1  MIT  [bundled into a chunk]
@@ -277,7 +269,6 @@ they are listed so the index accounts for every module in the bundle.
   commander@12.1.0  MIT  [bundled into a chunk]
   convex@1.48.0  Apache-2.0  [bundled into a chunk]
   cross-spawn@7.1.2  MIT  [bundled into a chunk]
-  css-tree@3.2.1  MIT  [node_modules tree]
   data-uri-to-buffer@4.0.1  MIT  [bundled into a chunk]
   data-urls@8.0.0  MIT  [node_modules tree]
   debug@4.4.3  MIT  [node_modules tree]
@@ -293,7 +284,7 @@ they are listed so the index accounts for every module in the bundle.
   electron@44.11.6  MIT  [build-time source]
   electron-updater@6.8.11  MIT  [node_modules tree]
   entities@6.0.1  BSD-2-Clause  [node_modules tree]
-  entities@8.0.0  BSD-2-Clause  [node_modules tree]
+  entities@9.0.0  BSD-2-Clause  [node_modules tree]
   esbuild@0.27.0  MIT  [bundled into a chunk]
   escape-string-regexp@5.0.0  MIT  [bundled into a chunk]
   estree-util-is-identifier-name@3.0.0  MIT  [bundled into a chunk]
@@ -333,15 +324,15 @@ they are listed so the index accounts for every module in the bundle.
   https-proxy-agent@7.0.6  MIT  [bundled into a chunk]
   https-proxy-agent@9.1.0  MIT  [bundled into a chunk]
   inline-style-parser@0.2.7  MIT  [bundled into a chunk]
-  is-alphabetical@2.0.1  MIT  [bundled into a chunk]
-  is-alphanumerical@2.0.1  MIT  [bundled into a chunk]
-  is-decimal@2.0.1  MIT  [bundled into a chunk]
+  is-alphabetical@2.0.1  MIT  [node_modules tree]
+  is-alphanumerical@2.0.1  MIT  [node_modules tree]
+  is-decimal@2.0.1  MIT  [node_modules tree]
   is-hexadecimal@2.0.1  MIT  [bundled into a chunk]
   is-plain-obj@4.1.0  MIT  [bundled into a chunk]
   is-potential-custom-element-name@1.0.1  MIT  [node_modules tree]
   isexe@2.0.0  ISC  [bundled into a chunk]
   js-yaml@4.3.2  MIT  [node_modules tree]
-  jsdom@30.1.3  MIT  [node_modules tree]
+  jsdom@31.3.0  MIT  [node_modules tree]
   json-bigint@1.0.0  MIT  [bundled into a chunk]
   json-schema@0.4.0  (AFL-2.1 OR BSD-3-Clause)  [bundled into a chunk]
   json-schema-to-ts@3.1.1  MIT  [bundled into a chunk]
@@ -354,7 +345,7 @@ they are listed so the index accounts for every module in the bundle.
   lodash.isequal@4.5.0  MIT  [node_modules tree]
   long@5.3.2  Apache-2.0  [bundled into a chunk]
   longest-streak@3.1.0  MIT  [bundled into a chunk]
-  lru-cache@11.5.3  BlueOak-1.0.0  [node_modules tree]
+  lru-cache@11.6.0  BlueOak-1.0.0  [node_modules tree]
   markdown-table@3.0.4  MIT  [bundled into a chunk]
   marked@14.0.0  MIT  [bundled into a chunk]
   marked@18.1.3  MIT  [bundled into a chunk]
@@ -375,7 +366,6 @@ they are listed so the index accounts for every module in the bundle.
   mdast-util-to-markdown-cjk-friendly@1.0.0  MIT  [bundled into a chunk]
   mdast-util-to-markdown-cjk-friendly-gfm-strikethrough@1.0.0  MIT  [bundled into a chunk]
   mdast-util-to-string@4.0.0  MIT  [bundled into a chunk]
-  mdn-data@2.27.1  CC0-1.0  [node_modules tree]
   micromark@4.0.3  MIT  [bundled into a chunk]
   micromark-core-commonmark@2.0.4  MIT  [bundled into a chunk]
   micromark-extension-cjk-friendly@2.0.2  MIT  [bundled into a chunk]
@@ -426,7 +416,8 @@ they are listed so the index accounts for every module in the bundle.
   p-retry@4.6.2  MIT  [bundled into a chunk]
   parse-entities@4.0.2  MIT  [bundled into a chunk]
   parse5@7.3.0  MIT  [node_modules tree]
-  parse5@8.0.1  MIT  [node_modules tree]
+  parse5@8.1.1  MIT  [node_modules tree]
+  parse5-parser-stream@8.1.1  MIT  [node_modules tree]
   partial-json@0.1.7  MIT  [bundled into a chunk]
   path-key@3.1.1  MIT  [bundled into a chunk]
   pele@1.13.0  MIT  [bundled into a chunk]
@@ -456,7 +447,7 @@ they are listed so the index accounts for every module in the bundle.
   remark-rehype@11.1.2  MIT  [bundled into a chunk]
   remark-stringify@11.0.0  MIT  [bundled into a chunk]
   remend@1.4.0  Apache-2.0  [bundled into a chunk]
-  require-from-string@2.0.2  MIT  [node_modules tree]
+  require-from-string@2.0.2  MIT  [bundled into a chunk]
   retry@0.12.0  MIT  [bundled into a chunk]
   retry@0.13.1  MIT  [bundled into a chunk]
   safe-buffer@5.2.1  MIT  [bundled into a chunk]
@@ -471,7 +462,6 @@ they are listed so the index accounts for every module in the bundle.
   shiki@4.6.0  MIT  [bundled into a chunk]
   signal-exit@3.0.7  ISC  [bundled into a chunk]
   sonner@2.0.8  MIT  [bundled into a chunk]
-  source-map-js@1.2.2  BSD-3-Clause  [node_modules tree]
   space-separated-tokens@2.0.2  MIT  [bundled into a chunk]
   standardwebhooks@1.1.1  MIT  [bundled into a chunk]
   streamdown@2.7.1  Apache-2.0  [bundled into a chunk]
@@ -483,7 +473,7 @@ they are listed so the index accounts for every module in the bundle.
   tiny-typed-emitter@2.1.0  MIT  [node_modules tree]
   tldts@7.4.19  MIT  [node_modules tree]
   tldts-core@7.4.20  MIT  [node_modules tree]
-  tough-cookie@6.0.2  BSD-3-Clause  [node_modules tree]
+  tough-cookie@6.1.1  BSD-3-Clause  [node_modules tree]
   tr46@7.0.0  MIT  [node_modules tree]
   trim-lines@3.0.1  MIT  [bundled into a chunk]
   trough@2.2.0  MIT  [bundled into a chunk]
@@ -494,7 +484,7 @@ they are listed so the index accounts for every module in the bundle.
   typebox@1.4.4  MIT  [bundled into a chunk]
   typescript@7.0.2  Apache-2.0  [bundled into a chunk]
   undici@7.30.2  MIT  [node_modules tree]
-  undici@8.12.4  MIT  [node_modules tree]
+  undici@8.14.1  MIT  [node_modules tree]
   undici-types@8.9.0  MIT  [bundled into a chunk]
   unified@11.0.5  MIT  [bundled into a chunk]
   unist-util-is@6.0.1  MIT  [bundled into a chunk]
@@ -515,6 +505,7 @@ they are listed so the index accounts for every module in the bundle.
   webidl-conversions@8.0.1  BSD-2-Clause  [node_modules tree]
   whatwg-mimetype@5.0.0  MIT  [node_modules tree]
   whatwg-url@17.3.0  MIT  [node_modules tree]
+  whatwg-url@17.3.2  MIT  [node_modules tree]
   which@2.0.2  ISC  [bundled into a chunk]
   ws@8.23.1  MIT  [bundled into a chunk]
   xml-name-validator@5.0.0  Apache-2.0  [node_modules tree]
@@ -525,7 +516,7 @@ they are listed so the index accounts for every module in the bundle.
   zwitch@2.0.4  MIT  [bundled into a chunk]
 
 =========================================================================================================
-3. PACKAGE LICENCES (182 distinct licence texts)
+3. PACKAGE LICENCES (173 distinct licence texts)
 =========================================================================================================
 
 Packages carrying byte-identical terms share one block; the package line names
@@ -771,62 +762,6 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-
-
-=========================================================================================================
-Packages: @asamuzakjp/css-color@7.1.6
-SPDX: MIT
-File: LICENSE
----------------------------------------------------------------------------------------------------------
-MIT License
-
-Copyright (c) 2024 asamuzaK (Kazz)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-=========================================================================================================
-Packages: @asamuzakjp/dom-selector@10.0.3
-SPDX: MIT
-File: LICENSE
----------------------------------------------------------------------------------------------------------
-MIT License
-
-Copyright (c) 2023 asamuzaK (Kazz)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 
 =========================================================================================================
@@ -2283,84 +2218,6 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-=========================================================================================================
-Packages: @bramus/specificity@2.4.2
-SPDX: MIT
-File: LICENSE
----------------------------------------------------------------------------------------------------------
-Copyright (c) 2022 Bramus Van Damme - https://www.bram.us/
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is furnished
-to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-
-=========================================================================================================
-Packages: @csstools/color-helpers@6.1.2, @csstools/css-syntax-patches-for-csstree@1.1.15
-SPDX: MIT-0
-File: LICENSE.md
----------------------------------------------------------------------------------------------------------
-MIT No Attribution (MIT-0)
-
-Copyright © CSSTools Contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the “Software”), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-=========================================================================================================
-Packages: @csstools/css-calc@3.4.3, @csstools/css-color-parser@4.2.6, @csstools/css-parser-algorithms@4.0.2, @csstools/css-tokenizer@4.0.2
-SPDX: MIT
-File: LICENSE.md
----------------------------------------------------------------------------------------------------------
-The MIT License (MIT)
-
-Copyright 2022 Romain Menke, Antonio Laguna <antonio@laguna.es>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 =========================================================================================================
@@ -4374,6 +4231,35 @@ THE SOFTWARE.
 
 
 =========================================================================================================
+Packages: bcp-47@3.0.1, bcp-47-match@3.0.0, decode-named-character-reference@1.3.0, hast-util-from-parse5@8.0.3, hast-util-raw@9.1.0, hast-util-sanitize@5.0.2, hast-util-to-html@9.0.6, hast-util-to-jsx-runtime@2.3.6, hast-util-to-parse5@8.0.1, hastscript@9.0.1, markdown-table@3.0.4, mdast-util-find-and-replace@3.0.3, mdast-util-from-markdown@2.1.0, mdast-util-gfm@3.1.0, mdast-util-gfm-footnote@2.1.0, mdast-util-gfm-strikethrough@2.0.1, mdast-util-to-markdown@2.2.0, micromark@4.0.3, micromark-core-commonmark@2.0.4, micromark-extension-gfm-table@2.1.2, micromark-factory-destination@2.0.1, micromark-factory-label@2.0.1, micromark-factory-space@2.1.0, micromark-factory-title@2.0.1, micromark-factory-whitespace@2.0.1, micromark-util-character@2.1.1, micromark-util-chunked@2.0.1, micromark-util-classify-character@2.0.1, micromark-util-combine-extensions@2.0.1, micromark-util-decode-numeric-character-reference@2.0.2, micromark-util-decode-string@2.0.1, micromark-util-edit-map@1.0.0, micromark-util-encode@2.0.1, micromark-util-html-tag-name@2.0.1, micromark-util-normalize-identifier@2.0.1, micromark-util-resolve-all@2.0.1, micromark-util-sanitize-uri@2.0.1, micromark-util-subtokenize@2.1.0, micromark-util-symbol@2.0.1, micromark-util-types@2.0.3, remark-gfm@4.0.1, remark-rehype@11.1.2, vfile-message@4.0.3
+SPDX: MIT
+File: license
+---------------------------------------------------------------------------------------------------------
+(The MIT License)
+
+Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+=========================================================================================================
 Packages: better-sqlite3@13.0.3
 SPDX: MIT
 File: LICENSE
@@ -4399,35 +4285,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-=========================================================================================================
-Packages: bidi-js@1.1.0
-SPDX: MIT
-File: LICENSE.txt
----------------------------------------------------------------------------------------------------------
-Copyright (c) 2021 Jason Johnston
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 =========================================================================================================
@@ -5094,32 +4951,6 @@ THE SOFTWARE.
 
 
 =========================================================================================================
-Packages: css-tree@3.2.1
-SPDX: MIT
-File: LICENSE
----------------------------------------------------------------------------------------------------------
-Copyright (C) 2016-2026 by Roman Dvornov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-
-=========================================================================================================
 Packages: data-urls@8.0.0, html-encoding-sniffer@7.0.0, whatwg-mimetype@5.0.0
 SPDX: MIT
 File: LICENSE.txt
@@ -5188,35 +5019,6 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-
-
-=========================================================================================================
-Packages: decode-named-character-reference@1.3.0, hast-util-from-parse5@8.0.3, hast-util-raw@9.1.0, hast-util-sanitize@5.0.2, hast-util-to-html@9.0.6, hast-util-to-jsx-runtime@2.3.6, hast-util-to-parse5@8.0.1, hastscript@9.0.1, markdown-table@3.0.4, mdast-util-find-and-replace@3.0.3, mdast-util-from-markdown@2.1.0, mdast-util-gfm@3.1.0, mdast-util-gfm-footnote@2.1.0, mdast-util-gfm-strikethrough@2.0.1, mdast-util-to-markdown@2.2.0, micromark@4.0.3, micromark-core-commonmark@2.0.4, micromark-extension-gfm-table@2.1.2, micromark-factory-destination@2.0.1, micromark-factory-label@2.0.1, micromark-factory-space@2.1.0, micromark-factory-title@2.0.1, micromark-factory-whitespace@2.0.1, micromark-util-character@2.1.1, micromark-util-chunked@2.0.1, micromark-util-classify-character@2.0.1, micromark-util-combine-extensions@2.0.1, micromark-util-decode-numeric-character-reference@2.0.2, micromark-util-decode-string@2.0.1, micromark-util-edit-map@1.0.0, micromark-util-encode@2.0.1, micromark-util-html-tag-name@2.0.1, micromark-util-normalize-identifier@2.0.1, micromark-util-resolve-all@2.0.1, micromark-util-sanitize-uri@2.0.1, micromark-util-subtokenize@2.1.0, micromark-util-symbol@2.0.1, micromark-util-types@2.0.3, remark-gfm@4.0.1, remark-rehype@11.1.2, vfile-message@4.0.3
-SPDX: MIT
-File: license
----------------------------------------------------------------------------------------------------------
-(The MIT License)
-
-Copyright (c) Titus Wormer <tituswormer@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 =========================================================================================================
@@ -6341,7 +6143,7 @@ Apache License
 
 
 =========================================================================================================
-Packages: entities@6.0.1, entities@8.0.0
+Packages: entities@6.0.1, entities@9.0.0
 SPDX: BSD-2-Clause
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -7074,11 +6876,33 @@ THE SOFTWARE.
 
 
 =========================================================================================================
-Packages: jsdom@30.1.3
+Packages: jsdom@31.3.0
 SPDX: MIT
 File: LICENSE.txt
 ---------------------------------------------------------------------------------------------------------
+MIT License
+
+jsdom:
 Copyright (c) 2010 Elijah Insua
+
+CSS implementation derived from cdoublev/css:
+https://github.com/cdoublev/css/tree/27fc904439ddb97d84cb701a7429f2f384114103
+Copyright (c) Guillaume Lebas
+
+Generated CSS grammar data derived from CSSTree:
+https://github.com/csstree/csstree
+Copyright (C) 2016-2026 by Roman Dvornov
+
+Generated CSS grammar and property data derived from webref:
+https://github.com/w3c/webref
+Copyright (c) 2020 World Wide Web Consortium
+
+Generated bidirectional character data derived from node-unicode:
+https://github.com/node-unicode/unicode-18.0.0
+Copyright Mathias Bynens <https://mathiasbynens.be/>
+
+The following MIT license applies to the above material. Additional notices
+for the CSS Color 4 algorithms and Unicode data follow it.
 
 Permission is hereby granted, free of charge, to any person
 obtaining a copy of this software and associated documentation
@@ -7100,6 +6924,102 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------
+
+W3C Software and Document License (2023)
+https://www.w3.org/copyright/software-license-2023/
+
+This software includes material copied from or derived from CSS Color
+Module Level 4, https://drafts.csswg.org/css-color-4/conversions.js.
+Copyright © 2026 World Wide Web Consortium. Modified for jsdom in
+lib/jsdom/living/css/utils/color-spaces.js.
+
+This work is being provided by the copyright holders under the following
+license.
+
+License
+
+By obtaining and/or copying this work, you (the licensee) agree that you
+have read, understood, and will comply with the following terms and
+conditions.
+
+Permission to copy, modify, and distribute this work, with or without
+modification, for any purpose and without fee or royalty is hereby
+granted, provided that you include the following on ALL copies of the
+work or portions thereof, including modifications:
+
+- The full text of this NOTICE in a location viewable to users of the
+  redistributed or derivative work.
+- Any pre-existing intellectual property disclaimers, notices, or terms
+  and conditions. If none exist, the W3C software and document short
+  notice should be included.
+- Notice of any changes or modifications, through a copyright statement
+  on the new code or document such as "This software or document includes
+  material copied from or derived from [title and URI of the W3C
+  document]. Copyright © [$year-of-document] World Wide Web Consortium .
+  https://www.w3.org/copyright/software-license-2023/ "
+
+Disclaimers
+
+THIS WORK IS PROVIDED "AS IS," AND COPYRIGHT HOLDERS MAKE NO
+REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO, WARRANTIES OF MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR
+PURPOSE OR THAT THE USE OF THE SOFTWARE OR DOCUMENT WILL NOT INFRINGE ANY
+THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+
+COPYRIGHT HOLDERS WILL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, SPECIAL OR
+CONSEQUENTIAL DAMAGES ARISING OUT OF ANY USE OF THE SOFTWARE OR DOCUMENT.
+
+The name and trademarks of copyright holders may NOT be used in
+advertising or publicity pertaining to the work without specific, written
+prior permission. Title to copyright in this work will at all times
+remain with copyright holders.
+
+------------------------------------------------------------------------
+
+Unicode Character Database 18.0.0, used for bidirectional character data:
+https://www.unicode.org/Public/18.0.0/ucd/
+© 2026 Unicode®, Inc.
+Unicode and the Unicode Logo are registered trademarks of Unicode, Inc.
+in the U.S. and other countries.
+
+UNICODE LICENSE V3
+https://www.unicode.org/license.txt
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
 
 
 =========================================================================================================
@@ -7543,7 +7463,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 =========================================================================================================
-Packages: lru-cache@11.5.3, sax@1.6.1
+Packages: lru-cache@11.6.0, sax@1.6.1
 SPDX: BlueOak-1.0.0
 File: LICENSE.md
 ---------------------------------------------------------------------------------------------------------
@@ -7769,129 +7689,6 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-=========================================================================================================
-Packages: mdn-data@2.27.1
-SPDX: CC0-1.0
-File: LICENSE
----------------------------------------------------------------------------------------------------------
-CC0 1.0 Universal
-
-Statement of Purpose
-
-The laws of most jurisdictions throughout the world automatically confer
-exclusive Copyright and Related Rights (defined below) upon the creator and
-subsequent owner(s) (each and all, an "owner") of an original work of
-authorship and/or a database (each, a "Work").
-
-Certain owners wish to permanently relinquish those rights to a Work for the
-purpose of contributing to a commons of creative, cultural and scientific
-works ("Commons") that the public can reliably and without fear of later
-claims of infringement build upon, modify, incorporate in other works, reuse
-and redistribute as freely as possible in any form whatsoever and for any
-purposes, including without limitation commercial purposes. These owners may
-contribute to the Commons to promote the ideal of a free culture and the
-further production of creative, cultural and scientific works, or to gain
-reputation or greater distribution for their Work in part through the use and
-efforts of others.
-
-For these and/or other purposes and motivations, and without any expectation
-of additional consideration or compensation, the person associating CC0 with a
-Work (the "Affirmer"), to the extent that he or she is an owner of Copyright
-and Related Rights in the Work, voluntarily elects to apply CC0 to the Work
-and publicly distribute the Work under its terms, with knowledge of his or her
-Copyright and Related Rights in the Work and the meaning and intended legal
-effect of CC0 on those rights.
-
-1. Copyright and Related Rights. A Work made available under CC0 may be
-protected by copyright and related or neighboring rights ("Copyright and
-Related Rights"). Copyright and Related Rights include, but are not limited
-to, the following:
-
-  i. the right to reproduce, adapt, distribute, perform, display, communicate,
-  and translate a Work;
-
-  ii. moral rights retained by the original author(s) and/or performer(s);
-
-  iii. publicity and privacy rights pertaining to a person's image or likeness
-  depicted in a Work;
-
-  iv. rights protecting against unfair competition in regards to a Work,
-  subject to the limitations in paragraph 4(a), below;
-
-  v. rights protecting the extraction, dissemination, use and reuse of data in
-  a Work;
-
-  vi. database rights (such as those arising under Directive 96/9/EC of the
-  European Parliament and of the Council of 11 March 1996 on the legal
-  protection of databases, and under any national implementation thereof,
-  including any amended or successor version of such directive); and
-
-  vii. other similar, equivalent or corresponding rights throughout the world
-  based on applicable law or treaty, and any national implementations thereof.
-
-2. Waiver. To the greatest extent permitted by, but not in contravention of,
-applicable law, Affirmer hereby overtly, fully, permanently, irrevocably and
-unconditionally waives, abandons, and surrenders all of Affirmer's Copyright
-and Related Rights and associated claims and causes of action, whether now
-known or unknown (including existing as well as future claims and causes of
-action), in the Work (i) in all territories worldwide, (ii) for the maximum
-duration provided by applicable law or treaty (including future time
-extensions), (iii) in any current or future medium and for any number of
-copies, and (iv) for any purpose whatsoever, including without limitation
-commercial, advertising or promotional purposes (the "Waiver"). Affirmer makes
-the Waiver for the benefit of each member of the public at large and to the
-detriment of Affirmer's heirs and successors, fully intending that such Waiver
-shall not be subject to revocation, rescission, cancellation, termination, or
-any other legal or equitable action to disrupt the quiet enjoyment of the Work
-by the public as contemplated by Affirmer's express Statement of Purpose.
-
-3. Public License Fallback. Should any part of the Waiver for any reason be
-judged legally invalid or ineffective under applicable law, then the Waiver
-shall be preserved to the maximum extent permitted taking into account
-Affirmer's express Statement of Purpose. In addition, to the extent the Waiver
-is so judged Affirmer hereby grants to each affected person a royalty-free,
-non transferable, non sublicensable, non exclusive, irrevocable and
-unconditional license to exercise Affirmer's Copyright and Related Rights in
-the Work (i) in all territories worldwide, (ii) for the maximum duration
-provided by applicable law or treaty (including future time extensions), (iii)
-in any current or future medium and for any number of copies, and (iv) for any
-purpose whatsoever, including without limitation commercial, advertising or
-promotional purposes (the "License"). The License shall be deemed effective as
-of the date CC0 was applied by Affirmer to the Work. Should any part of the
-License for any reason be judged legally invalid or ineffective under
-applicable law, such partial invalidity or ineffectiveness shall not
-invalidate the remainder of the License, and in such case Affirmer hereby
-affirms that he or she will not (i) exercise any of his or her remaining
-Copyright and Related Rights in the Work or (ii) assert any associated claims
-and causes of action with respect to the Work, in either case contrary to
-Affirmer's express Statement of Purpose.
-
-4. Limitations and Disclaimers.
-
-  a. No trademark or patent rights held by Affirmer are waived, abandoned,
-  surrendered, licensed or otherwise affected by this document.
-
-  b. Affirmer offers the Work as-is and makes no representations or warranties
-  of any kind concerning the Work, express, implied, statutory or otherwise,
-  including without limitation warranties of title, merchantability, fitness
-  for a particular purpose, non infringement, or the absence of latent or
-  other defects, accuracy, or the present or absence of errors, whether or not
-  discoverable, all to the greatest extent permissible under applicable law.
-
-  c. Affirmer disclaims responsibility for clearing rights of other persons
-  that may apply to the Work or any use thereof, including without limitation
-  any person's Copyright and Related Rights in the Work. Further, Affirmer
-  disclaims responsibility for obtaining any necessary consents, permissions
-  or other rights required for any use of the Work.
-
-  d. Affirmer understands and acknowledges that Creative Commons is not a
-  party to this document and has no duty or obligation with respect to this
-  CC0 or use of the Work.
-
-For more information, please see
-<http://creativecommons.org/publicdomain/zero/1.0/>
 
 
 =========================================================================================================
@@ -8936,7 +8733,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 =========================================================================================================
-Packages: parse5@7.3.0, parse5@8.0.1
+Packages: parse5@7.3.0, parse5@8.1.1, parse5-parser-stream@8.1.1
 SPDX: MIT
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -9614,41 +9411,6 @@ SOFTWARE.
 
 
 =========================================================================================================
-Packages: source-map-js@1.2.2
-SPDX: BSD-3-Clause
-File: LICENSE
----------------------------------------------------------------------------------------------------------
-
-Copyright (c) 2009-2011, Mozilla Foundation and contributors
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-* Redistributions of source code must retain the above copyright notice, this
-  list of conditions and the following disclaimer.
-
-* Redistributions in binary form must reproduce the above copyright notice,
-  this list of conditions and the following disclaimer in the documentation
-  and/or other materials provided with the distribution.
-
-* Neither the names of the Mozilla Foundation nor the names of project
-  contributors may be used to endorse or promote products derived from this
-  software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-
-=========================================================================================================
 Packages: style-to-js@1.1.21
 SPDX: MIT
 File: LICENSE
@@ -9783,7 +9545,7 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTH
 
 
 =========================================================================================================
-Packages: tough-cookie@6.0.2
+Packages: tough-cookie@6.1.1
 SPDX: BSD-3-Clause
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -10433,7 +10195,7 @@ SOFTWARE.
 
 
 =========================================================================================================
-Packages: undici@7.30.2, undici@8.12.4, undici-types@8.9.0
+Packages: undici@7.30.2, undici@8.14.1, undici-types@8.9.0
 SPDX: MIT
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -10653,7 +10415,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 
 =========================================================================================================
-Packages: whatwg-url@17.3.0
+Packages: whatwg-url@17.3.0, whatwg-url@17.3.2
 SPDX: MIT
 File: LICENSE.txt
 ---------------------------------------------------------------------------------------------------------
