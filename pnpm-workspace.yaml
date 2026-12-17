@@ -84,9 +84,9 @@ minimumReleaseAgeExclude:
 overrides:
   vite: "catalog:"
   # Keep the reviewed Pi family aligned despite upstream's caret ranges.
-  "@earendil-works/pi-ai@^1": "1.7.0"
-  "@earendil-works/pi-telemetry@^1": "1.7.0"
-  "@earendil-works/chord@^1": "1.7.0"
+  "@earendil-works/pi-ai@^1": "1.10.0"
+  "@earendil-works/pi-telemetry@^1": "1.10.0"
+  "@earendil-works/chord@^1": "1.10.0"
   # The VC-497 Durable spike (bench/pi-durable, dev-only) is written against
   # pi-durable 1.0.0, which imports `copyJson`/`replicatedState` from Chord's
   # root; Chord 1.7 moved them. Keep that spike on the last Chord it ran with.
@@ -101,9 +101,9 @@ overrides:
   # 3.4.17).
   "monaco-editor@0.57.0>dompurify": "3.5.1"
   # VC-1273 / GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh (and 7.1.1's
-  # GHSA-w3gc-668g-rf8f), all Windows-only: @earendil-works/pi-mcp pins
-  # cross-spawn 7.0.6 exactly (1.5.0 through 1.7.0), so neither re-resolution
-  # nor the Pi bump reaches the fix. 7.1.x changes only Windows cmd.exe
+  # GHSA-w3gc-668g-rf8f), all Windows-only: @earendil-works/pi-mcp pinned
+  # cross-spawn 7.0.6 exactly (1.5.0 through 1.7.0; 1.8 pins 7.1.2), and the
+  # remaining parents' caret ranges stay on the locked 7.0.x without it. 7.1.x changes only Windows cmd.exe
   # escaping. Scoped to the vulnerable 7.x range so no parent crosses into 8
   # (ESM-only). Remove once no parent pins cross-spawn below 7.1.1.
   "cross-spawn@>=7.0.0 <7.1.1": "7.1.2"
@@ -208,7 +208,7 @@ patchedDependencies:
   # Configurable output/call/return/error bounds (VC-471), Pi 1.0 declaration
   # rendering for frozen Sessions, and host initialization before VM lockdown.
   # Upstream's fixed output caps do not replace these per-run limits.
-  "@earendil-works/pi-codemode@1.7.0": patches/@earendil-works__pi-codemode@1.7.0.patch
+  "@earendil-works/pi-codemode@1.10.0": patches/@earendil-works__pi-codemode@1.10.0.patch
   # VC-1270: tar 8 (see the overrides) has no Node streams, so the header
   # download hands the pipeline's output to extract() via `input`, as in
   # nodejs/node-gyp#3396, PLUS a drain of the remaining input. Do not restore
