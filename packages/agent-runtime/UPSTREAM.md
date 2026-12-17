@@ -35,12 +35,12 @@ Cancellation uses chord's `Context`, `BACKGROUND_CONTEXT` and `withAbortSignal`
 Telemetry remains a no-op in this embedding: no exporter or network code is
 added. `diff@8.0.4` and `typebox@1.3.27` are exact baseline dependencies of the
 copied edit/tool contracts. The coding-agent TUI, client and protocol packages
-remain absent. `@earendil-works/pi-durable@1.0.0` remains a development-only benchmark
-dependency, not an executor: the VC-497 spike in `bench/pi-durable` is written
-against 1.0.0 (`watchEvents`, untagged tool and compaction results), which
-1.5–1.6.1 removed or reshaped. A scoped override keeps that one package on
-Chord 1.5.0, since Chord 1.7's root no longer exports the `copyJson` and
-`replicatedState` it imports. Desktop and host-core exact-pin `pi-mcp@1.10.0`.
+remain absent. `@earendil-works/pi-durable@1.10.0` remains a development-only benchmark
+dependency, not an executor: the VC-497 spike in `bench/pi-durable` follows the
+conversation view's `pi.live` for streamed deltas (1.5 removed `watchEvents`),
+returns tool `output`, tagged compaction results, and takes crash checkpoints
+from stored commits (`observeCommits`), since progress commits are deferred and
+watches see them before storage. Desktop and host-core exact-pin `pi-mcp@1.10.0`.
 
 ## Process sandbox runtime
 
