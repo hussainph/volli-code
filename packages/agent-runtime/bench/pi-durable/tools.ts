@@ -78,7 +78,7 @@ export function spikeTools(spec: SessionRuntimeSpec, probe?: SpikeToolProbe) {
       }
       api.output("read started\n");
       await probe?.afterEffect?.("read", () => api.details({ checkpoint: true }, context));
-      return { content: [{ type: "text", text }] };
+      return { output: [{ type: "text", text }] };
     },
   });
   const write = defineTool({
@@ -101,7 +101,7 @@ export function spikeTools(spec: SessionRuntimeSpec, probe?: SpikeToolProbe) {
       }
       api.output("write effect committed externally\n");
       await probe?.afterEffect?.("write", () => api.details({ checkpoint: true }, context));
-      return { content: [{ type: "text", text: "written" }] };
+      return { output: [{ type: "text", text: "written" }] };
     },
   });
   if (new Set(names).size !== names.length) throw new Error("Duplicate frozen spike tools");

@@ -311,14 +311,14 @@
 
     "dompurify": {
       "license": "(MPL-2.0 OR Apache-2.0)",
-      "versions": ["3.4.17"],
-      "reviewedAt": "2026-10-19",
+      "versions": ["3.5.1"],
+      "reviewedAt": "2026-12-04",
       "disposition": "shipped",
       "summary": [
         "Dual-licensed, so the choice is ours. Volli elects Apache-2.0, which is already the dominant",
         "license in this tree and carries no reciprocity. Recorded because the elected half must appear",
         "in the notices — an entry reading only \"MPL-2.0 OR Apache-2.0\" leaves the reader guessing.",
-        "3.4.17's installed LICENSE contains Apache-2.0 in full; its manifest retains the same",
+        "3.5.1's installed LICENSE (identical to 3.4.17's) contains Apache-2.0 in full; its manifest retains the same",
         "dual-license expression. The existing Apache-2.0 election still applies."
       ],
       "obligations": ["Notices must state Apache-2.0 as the elected license."],
@@ -349,7 +349,7 @@
 
     "node-forge": {
       "license": "(BSD-3-Clause OR GPL-2.0)",
-      "versions": ["1.4.3"],
+      "versions": ["1.4.4"],
       "disposition": "development-only",
       "summary": [
         "Dual-licensed; Volli elects BSD-3-Clause, so the GPL-2.0 half is never exercised. Reaches the",

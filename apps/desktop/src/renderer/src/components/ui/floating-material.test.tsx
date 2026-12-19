@@ -64,8 +64,16 @@ function tailwindOptimize(): (
   return fromPlugin("@tailwindcss/node").optimize;
 }
 
-const BLUR =
-  "blur(var(--glass-blur)) var(--glass-refraction,) blur(var(--glass-post-blur)) var(--glass-tone)";
+/**
+ * The two root tokens the chain reads live outside the material section, and a
+ * computed style substitutes `var()`: unset, the declaration is invalid at
+ * computed-value time and computes to `none`, as in Chromium. A stand-in tone
+ * keeps the assertion about the chain, not the canvas's measured tone.
+ */
+const ROOT_TOKENS = ":root{--glass-blur:5.7px;--glass-tone:saturate(2)}";
+const BLUR = "blur(5.7px) blur(0px) saturate(2)";
+/** `data-glass-tier="full"` adds the measured post-blur. */
+const BLUR_FULL = "blur(5.7px) blur(0.4px) saturate(2)";
 const backdrop = (el: Element) =>
   getComputedStyle(el)
     .getPropertyValue("backdrop-filter")
@@ -78,7 +86,8 @@ let sheet: HTMLStyleElement;
 const originalScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
 
 beforeAll(() => {
-  shipped = tailwindOptimize()(materialSection(), { file: "globals.css", minify: true }).code;
+  shipped =
+    ROOT_TOKENS + tailwindOptimize()(materialSection(), { file: "globals.css", minify: true }).code;
 });
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -175,10 +184,11 @@ describe("floating material as shipped", () => {
     expect(getComputedStyle(host.querySelector(".working")!).animationPlayState).not.toBe("paused");
   });
 
-  const floats: [string, string, () => React.ReactNode][] = [
+  const floats: [string, string, string, () => React.ReactNode][] = [
     [
       "menu",
       "dropdown-menu-content",
+      BLUR_FULL,
       () => (
         <DropdownMenu open modal={false}>
           <DropdownMenuTrigger>Open</DropdownMenuTrigger>
@@ -189,6 +199,7 @@ describe("floating material as shipped", () => {
     [
       "popover",
       "popover-content",
+      BLUR_FULL,
       () => (
         <Popover open>
           <PopoverTrigger>Open</PopoverTrigger>
@@ -199,6 +210,7 @@ describe("floating material as shipped", () => {
     [
       "dialog",
       "dialog-content",
+      BLUR,
       () => (
         <Dialog open>
           <DialogContent aria-describedby={undefined}>
@@ -210,6 +222,7 @@ describe("floating material as shipped", () => {
     [
       "select",
       "select-content",
+      BLUR_FULL,
       () => (
         <Select open defaultValue="one">
           <SelectTrigger>
@@ -223,11 +236,11 @@ describe("floating material as shipped", () => {
     ],
   ];
 
-  it.each(floats)("%s retains the measured backdrop chain", async (_name, slot, ui) => {
+  it.each(floats)("%s retains the measured backdrop chain", async (_name, slot, chain, ui) => {
     await act(async () => root.render(ui()));
     const surface = document.querySelector(`[data-slot="${slot}"]`)!;
     expect(surface).not.toBeNull();
-    expect(backdrop(surface)).toBe(BLUR);
+    expect(backdrop(surface)).toBe(chain);
     expect(surface.closest("#volli-overlays")?.parentElement).toBe(document.body);
     expect(host.contains(surface)).toBe(false);
   });
@@ -268,8 +281,8 @@ describe("floating material as shipped", () => {
     );
     const parent = document.querySelector('[data-slot="dropdown-menu-content"]')!;
     const sub = document.querySelector('[data-slot="dropdown-menu-sub-content"]')!;
-    expect(backdrop(parent)).toBe(BLUR);
-    expect(backdrop(sub)).toBe(BLUR);
+    expect(backdrop(parent)).toBe(BLUR_FULL);
+    expect(backdrop(sub)).toBe(BLUR_FULL);
   });
 
   it("gives a context submenu the same floating blur as its parent", async () => {
@@ -296,7 +309,7 @@ describe("floating material as shipped", () => {
     const parent = document.querySelector('[data-slot="context-menu-content"]')!;
     const sub = document.querySelector('[data-slot="context-menu-sub-content"]')!;
     expect(parent.contains(sub)).toBe(false);
-    expect(backdrop(parent)).toBe(BLUR);
-    expect(backdrop(sub)).toBe(BLUR);
+    expect(backdrop(parent)).toBe(BLUR_FULL);
+    expect(backdrop(sub)).toBe(BLUR_FULL);
   });
 });

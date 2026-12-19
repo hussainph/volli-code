@@ -84,21 +84,50 @@ minimumReleaseAgeExclude:
 overrides:
   vite: "catalog:"
   # Keep the reviewed Pi family aligned despite upstream's caret ranges.
-  "@earendil-works/pi-ai@^1": "1.5.0"
-  "@earendil-works/pi-telemetry@^1": "1.5.0"
-  "@earendil-works/chord@^1": "1.5.0"
-  # VC-963: Monaco pins DOMPurify exactly; 3.4.17 fixes GHSA-cg2g-xh64-v4q7,
-  # GHSA-mrv2-3pqr-j5jr and GHSA-c6gr-qvv4-5v3f. Remove when Monaco's
-  # dependency is patched. Its embedded sanitizer is separate (VC-600).
-  "monaco-editor@0.57.0>dompurify": "3.4.17"
+  "@earendil-works/pi-ai@^1": "1.10.0"
+  "@earendil-works/pi-telemetry@^1": "1.10.0"
+  "@earendil-works/chord@^1": "1.10.0"
+  # VC-963 / VC-1273: Monaco pins DOMPurify exactly; 3.5.1 fixes
+  # GHSA-cg2g-xh64-v4q7, GHSA-mrv2-3pqr-j5jr, GHSA-c6gr-qvv4-5v3f,
+  # GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j (3.4.x is end of line).
+  # Monaco never imports this npm copy; its embedded sanitizer is separate
+  # (VC-600). Remove when Monaco's dependency is patched (0.58.0 still pins
+  # 3.4.17).
+  "monaco-editor@0.57.0>dompurify": "3.5.1"
+  # VC-1273 / GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh (and 7.1.1's
+  # GHSA-w3gc-668g-rf8f), all Windows-only: @earendil-works/pi-mcp pinned
+  # cross-spawn 7.0.6 exactly (1.5.0 through 1.7.0; 1.8 pins 7.1.2), and the
+  # remaining parents' caret ranges stay on the locked 7.0.x without it. 7.1.x changes only Windows cmd.exe
+  # escaping. Scoped to the vulnerable 7.x range so no parent crosses into 8
+  # (ESM-only). Remove once no parent pins cross-spawn below 7.1.1.
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.2"
+  # VC-1273 / GHSA-37g9-w4hg-h9qr: convex 1.48.0 (through 1.51.1), both
+  # Miniflare betas and @earendil-works/chord 1.5.0 (an optional peer) pin
+  # ws 8.21.0 exactly. 8.23 adds the maxPendingAutoPongs bound with no API
+  # change. Scoped to the vulnerable 8.x range so the pin survives parent bumps
+  # that keep the old exact pin. Remove once no parent pins ws below 8.23.0.
+  "ws@>=8.0.0 <8.23.0": "8.23.1"
   # VC-963: sandbox-runtime imports zod/v3, an API also shipped by Zod 4. Upgrade
   # its 3.x package without changing that API; GHSA-mrhx-c7xc-m3w5.
   # Remove once the parent declares a patched Zod package itself.
   "@anthropic-ai/sandbox-runtime@0.0.81>zod": "4.6.7"
   # VC-963: Miniflare's exact pin cannot float to the content-encoding/EventSource/
   # SRI fixes (GHSA-xjj6-f33q-929c, GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472).
-  # Remove once the pinned Miniflare declares undici >=7.30.1.
-  "miniflare@5.20261012.1-beta>undici": "7.30.1"
+  # VC-1265: undici 7.30.2 and 8.12.4 fix the redirect-cache, credential-
+  # stripping, cache-replay and SRI advisories (GHSA-mqg3-3v4r-cm32,
+  # GHSA-7xg3-fphp-28hg, GHSA-5rm8-gv32-r954, GHSA-9v6h-8rgp-m69f,
+  # GHSA-3g9m-rv3r-w5w2, GHSA-r4pc-4jcp-7pqc). Pi 1.6 took 8.12.4 for its CLI
+  # only; the Pi packages Volli consumes carry no undici.
+  # 7.x consumers are pinned per parent: pnpm applies a range selector to any
+  # dependency whose range intersects it, so a bare `undici@<7.30.2` would also
+  # catch openai's optional `>=5 <9` peer and move it down a major.
+  # Remove each once its parent declares a patched undici itself.
+  "miniflare@5.20261012.1-beta>undici": "7.30.2"
+  "miniflare@5.20261104.0-beta>undici": "7.30.2"
+  # 8.x consumers (jsdom, unifont, and openai's optional peer, which this
+  # selector's intersection keeps on 8.x). Remove once jsdom and unifont
+  # require >=8.12.4.
+  "undici@>=8 <8.12.4": "8.12.4"
   # VC-963: Ajv's ^3.0.1 range permits this patch, but the lock otherwise retains
   # the vulnerable URI normalization. Remove after Ajv requires >=3.1.9.
   "fast-uri@<3.1.9": "3.1.9"
@@ -123,6 +152,22 @@ overrides:
   "app-builder-lib@26.18.0>minimatch": "11.0.8"
   "@electron/universal@2.0.3>minimatch": "11.0.8"
   "@tufjs/models@5.0.2>minimatch": "11.0.8"
+  # VC-1270 / GHSA-25mm-r35j-6hgm, GHSA-98v3-7xjr-fg83, GHSA-6wwr-g865-f46r,
+  # GHSA-72fp-85cc-g945 (and the rest of the series): tar >=7.5.22 <8 is
+  # vulnerable and only the 8 line is patched, while both build-tool parents
+  # (rebuild:native and packaging; neither ships in the app) declare ^7.5.7,
+  # including node-gyp 13.1.0 and app-builder-lib 26.18.1 / 27.0.0-alpha.15.
+  # tar 8 drops Node streams, callbacks and the `sync` option (the sync
+  # commands, extractSync and createSync, remain). app-builder-lib awaits
+  # extract({file,cwd,strip}) and create({file,portable,cwd,prefix},[dir]),
+  # all still supported; node-gyp's extract({file,strip,filter,onwarn,cwd}) is
+  # too, but its header download piped into extract() as a stream, which hangs
+  # on 8 — the node-gyp patch below feeds it through `input` instead. Scoped
+  # to the vetted parents so an unvetted future parent never crosses the major
+  # silently. Remove each entry once its parent declares tar >=8.0.2
+  # (nodejs/node-gyp#3396, electron-userland/electron-builder#10687).
+  "node-gyp@12.4.0>tar": "8.1.0"
+  "app-builder-lib@26.18.0>tar": "8.1.0"
   # One Radix dismissable layer in the renderer. cmdk (the ⌘K and ⌘P overlays)
   # declares @radix-ui/react-dialog ^1.1.6 and resolved its own older copy
   # beside radix-ui's. Each copy keeps its own layer stack and saves the body's
@@ -154,13 +199,21 @@ packageExtensions:
 
 patchedDependencies:
   "@dnd-kit/core@6.3.1": patches/@dnd-kit__core@6.3.1.patch
-  # Anthropic OAuth requires a recent Claude Code identity (pi#11969).
-  # Remove once the pinned release advertises 2.1.321 or newer.
-  "@earendil-works/pi-ai@1.5.0": patches/@earendil-works__pi-ai@1.5.0.patch
   # Configurable output/call/return/error bounds (VC-471), Pi 1.0 declaration
   # rendering for frozen Sessions, and host initialization before VM lockdown.
   # Upstream's fixed output caps do not replace these per-run limits.
-  "@earendil-works/pi-codemode@1.5.0": patches/@earendil-works__pi-codemode@1.5.0.patch
+  "@earendil-works/pi-codemode@1.10.0": patches/@earendil-works__pi-codemode@1.10.0.patch
+  # VC-1270: tar 8 (see the overrides) has no Node streams, so the header
+  # download hands the pipeline's output to extract() via `input`, as in
+  # nodejs/node-gyp#3396, PLUS a drain of the remaining input. Do not restore
+  # the bare upstream hunk: tar 8 stops at the archive's end marker and
+  # return()s its input, which destroys the checksum stream while the 8-byte
+  # gzip trailer is still arriving, so a trailer that lands 50 ms late fails
+  # the install with ABORT_ERR. Reading through a non-destroying iterator and
+  # draining the rest lets the checksum see every byte. Remove with the tar
+  # override once a node-gyp release that does not abort on a late trailer
+  # reaches @electron/rebuild.
+  "node-gyp@12.4.0": patches/node-gyp@12.4.0.patch
 
 peerDependencyRules:
   allowAny:

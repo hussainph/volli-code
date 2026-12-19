@@ -650,7 +650,8 @@ describe("overlay scroll thumb", () => {
     settle();
     // The 96px y track starts at 2 and is visible to 50: the bottom 48px is clipped.
     expect(state("y")).toBe("visible");
-    expect(track("y")!.style.clipPath).toBe("inset(0px 0px 48px 0px)");
+    // `inset(0px 0px 48px 0px)`, serialized in its shortest form.
+    expect(track("y")!.style.clipPath).toBe("inset(0px 0px 48px)");
     // The x track runs along y 93–97, wholly below the visible 50.
     expect(state("x")).toBe("hidden");
   });

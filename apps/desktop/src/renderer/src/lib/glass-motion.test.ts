@@ -25,6 +25,18 @@ it("gives the approved activity shimmer one global clock and static motion-off v
     "utf8",
   );
   expect(island).toContain("var(--duration-activity-shimmer) var(--ease-linear)");
+  // The glint's window is half the word wide and its copy twice the window, so
+  // window% x 0.5 + copy% = 0 keeps the copy over the word at every keyframe.
+  const stops = (name: string) =>
+    [
+      ...island
+        .match(new RegExp(`@keyframes ${name} \\{[^@]*`))![0]!
+        .matchAll(/translateX\((-?\d+)%\)/g),
+    ].map((match) => Number(match[1]));
+  const glintWindow = stops("liquid-island-glint-window");
+  const copy = stops("liquid-island-glint-word");
+  expect(glintWindow).toHaveLength(2);
+  expect(glintWindow.map((value, i) => value * 0.5 + copy[i]!)).toEqual([0, 0]);
 });
 
 describe("finite spring clocks", () => {

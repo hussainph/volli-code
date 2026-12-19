@@ -34,16 +34,16 @@ directories:
 # (node-pty via a lazy `import("node-pty")`), sharp (and its platform-native
 # `@img` binary/libvips packages, loaded lazily by the read-image processor —
 # see the optionalDependencies note below), yaml (prompt-template
-# frontmatter), jsdom + its runtime tree (@asamuzakjp, @bramus, @csstools,
-# @exodus, bidi-js, css-tree, data-urls, decimal.js, entities,
-# html-encoding-sniffer, is-potential-custom-element-name, lru-cache, mdn-data,
-# parse5, punycode, require-from-string, saxes, source-map-js,
-# tldts, tldts-core, tough-cookie, tr46, undici, w3c-xmlserializer,
-# webidl-conversions, whatwg-mimetype, whatwg-url, xml-name-validator,
-# xmlchars — jsdom reads files relative to its own package layout at module
-# load, so it is neverBundle'd rather than bundled; bidi-js is imported at
-# module load by @asamuzakjp/dom-selector, whose absence shipped the
-# canary.7 boot crash), @vscode/ripgrep (VC-193: find-across-files, kept
+# frontmatter), jsdom + its runtime tree (@exodus, bcp-47, bcp-47-match,
+# character-entities, data-urls, decimal.js, entities, html-encoding-sniffer,
+# is-alphabetical, is-alphanumerical, is-decimal,
+# is-potential-custom-element-name, lru-cache, parse5, parse5-parser-stream,
+# punycode, saxes, tldts, tldts-core, tough-cookie, tr46, undici,
+# w3c-xmlserializer, webidl-conversions, whatwg-mimetype, whatwg-url,
+# xml-name-validator, xmlchars — jsdom reads files relative to its own package
+# layout at module load, so it is neverBundle'd rather than bundled; a missing
+# transitive package is a boot crash, which is how a missing bidi-js shipped
+# canary.7's), @vscode/ripgrep (VC-193: find-across-files, kept
 # external for jsdom's reason — its whole body resolves a path relative to its
 # own package — plus its platform binary package, see the optionalDependencies
 # note below),
@@ -67,7 +67,7 @@ files:
   - dist/**
   - dist-electron/**
   - "!dist-electron/*.map"
-  - "!node_modules/!(@asamuzakjp|@bramus|@csstools|@earendil-works|@exodus|@img|@trpc|@vscode|argparse|better-sqlite3|bidi-js|builder-util-runtime|css-tree|data-urls|debug|decimal.js|detect-libc|electron-updater|entities|fs-extra|graceful-fs|html-encoding-sniffer|is-potential-custom-element-name|js-yaml|jsdom|jsonfile|lazy-val|lodash.escaperegexp|lodash.isequal|lru-cache|mdn-data|ms|node-pty|parse5|punycode|quickjs-wasi|require-from-string|sax|saxes|semver|sharp|source-map-js|tiny-typed-emitter|tldts|tldts-core|tough-cookie|tr46|undici|universalify|w3c-xmlserializer|webidl-conversions|whatwg-mimetype|whatwg-url|xml-name-validator|xmlchars|yaml)/**"
+  - "!node_modules/!(@earendil-works|@exodus|@img|@trpc|@vscode|argparse|bcp-47|bcp-47-match|better-sqlite3|builder-util-runtime|character-entities|data-urls|debug|decimal.js|detect-libc|electron-updater|entities|fs-extra|graceful-fs|html-encoding-sniffer|is-alphabetical|is-alphanumerical|is-decimal|is-potential-custom-element-name|js-yaml|jsdom|jsonfile|lazy-val|lodash.escaperegexp|lodash.isequal|lru-cache|ms|node-pty|parse5|parse5-parser-stream|punycode|quickjs-wasi|sax|saxes|semver|sharp|tiny-typed-emitter|tldts|tldts-core|tough-cookie|tr46|undici|universalify|w3c-xmlserializer|webidl-conversions|whatwg-mimetype|whatwg-url|xml-name-validator|xmlchars|yaml)/**"
   - "!node_modules/@trpc/!(server|client)/**"
   - "!node_modules/@earendil-works/!(pi-codemode)/**"
   # Dev-only artifacts inside kept modules: deps/ is better-sqlite3's vendored

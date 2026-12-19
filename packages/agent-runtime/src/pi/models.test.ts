@@ -11,6 +11,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import lockfile from "proper-lockfile";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { createPiAgentRuntime } from "./runtime";
 import { PiFileModelsStore } from "./model-catalog";
 import {
@@ -612,6 +613,36 @@ describe("piOwnedModels", () => {
       type: "oauth",
       source: "OAuth",
     });
+  });
+
+  it("offers GPT-6.2 Sol and Astra on every provider that serves them, without `off`", () => {
+    // Pi 1.6's catalog: neither model accepts reasoning effort `none`, so `off`
+    // is never offered. Codex maps `minimal` to `low`; the others reject it.
+    // Azure keeps Volli's durable provider id across Pi's rename.
+    const models = piOwnedModels({ agentDir: agentDirWith("{}") });
+    const expected = [
+      ["openai", "gpt-6.2-sol", 272_000, false],
+      ["openai", "gpt-6.2-astra", 272_000, false],
+      ["openai-codex", "gpt-6.2-sol", 500_000, true],
+      ["openai-codex", "gpt-6.2-astra", 272_000, true],
+      ["azure-openai-responses", "gpt-6.2-sol", 1_050_000, false],
+      ["azure-openai-responses", "gpt-6.2-astra", 1_050_000, false],
+    ] as const;
+    for (const [providerId, modelId, contextWindow, minimal] of expected) {
+      const model = models.getModel(providerId, modelId);
+      expect(model, `${providerId}/${modelId}`).toBeDefined();
+      if (model === undefined) continue;
+      expect(model.provider).toBe(providerId);
+      expect(model.contextWindow).toBe(contextWindow);
+      expect(getSupportedThinkingLevels(model)).toEqual([
+        ...(minimal ? ["minimal"] : []),
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+      ]);
+    }
   });
 
   it("reports a provider with nothing stored as unconfigured", async () => {

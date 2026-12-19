@@ -141,10 +141,11 @@ describe("provider image limits", () => {
       maxImagesPerRequest: 100,
       requestImageBudgetBytes: Math.floor(33_554_432 * REQUEST_IMAGE_BUDGET_FRACTION),
     });
-    // Pi 1.5 corrects Sonnet 4.5 to 100 images; 4.6 still admits 600.
-    // Keep both so the guard must follow each catalog entry, not a constant.
+    // The 4.5 generation admits 100 images; 4.6 admits 600. Keep both so the
+    // guard must follow each catalog entry, not a constant. (Pi 1.8 dropped
+    // Sonnet 4.5 from the catalog; Haiku 4.5 carries the same limit.)
     expect(
-      providerImageLimits(getBuiltinModel("anthropic", "claude-sonnet-4-5")).maxImagesPerRequest,
+      providerImageLimits(getBuiltinModel("anthropic", "claude-haiku-4-5")).maxImagesPerRequest,
     ).toBe(100);
     expect(
       providerImageLimits(getBuiltinModel("anthropic", "claude-sonnet-4-6")).maxImagesPerRequest,

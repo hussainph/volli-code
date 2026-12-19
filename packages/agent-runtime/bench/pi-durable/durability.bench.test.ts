@@ -83,7 +83,6 @@ describe("VC-497 real process death with SQLite", () => {
         const result = JSON.parse(await readFile(join(directory, "result.json"), "utf8")) as {
           invocations: string;
           retriedModelCalls: number;
-          eventTypes: string[];
           once: {
             cursor: string;
             observations: RuntimeObservation[];
