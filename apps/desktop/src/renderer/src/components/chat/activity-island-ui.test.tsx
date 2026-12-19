@@ -1130,9 +1130,9 @@ describe("responsive card width", () => {
     click(cluster("tabs"));
 
     expect(card("tabs")?.style.width).toBe("600px");
-    // jsdom serializes the rem against its 16px root; the authored value is
-    // `calc(100vw - 2rem)`.
-    expect(card("tabs")?.style.maxWidth).toBe("calc(100vw - 32px)");
+    // The authored `calc(100vw - 32px)`, in the canonical serialization that
+    // sorts a calc sum's terms.
+    expect(card("tabs")?.style.maxWidth).toBe("calc(-32px + 100vw)");
   });
 
   it("floors a narrow column at the proven row width instead of crushing it", async () => {
