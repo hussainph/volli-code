@@ -867,7 +867,7 @@ test("runner assets are verified and attested, and gate every publishing path", 
   const assets = workflow.jobs["runner-assets"];
   assert.deepEqual(assets.needs, ["hostd-ref", "runner"]);
   const nodeSetup = assets.steps.find((step) => step.name === "Setup pinned Node");
-  assert.equal(nodeSetup.uses, "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1");
+  assert.equal(nodeSetup.uses, "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce");
   assert.deepEqual(nodeSetup.with, {
     "node-version-file": ".nvmrc",
     "package-manager-cache": false,
