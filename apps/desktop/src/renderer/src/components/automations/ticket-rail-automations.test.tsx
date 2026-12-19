@@ -192,6 +192,15 @@ async function press(element: HTMLElement): Promise<void> {
   });
 }
 
+/** One rendering update: jsdom runs its focus fixup then, as a browser does. */
+async function nextFrame(): Promise<void> {
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
+  });
+}
+
 /** Open a row's inspection — the one surface both press routes reach (VC-406). */
 async function inspect(name: string): Promise<void> {
   await press(row(name));
@@ -887,7 +896,10 @@ describe("the pending gate and the failure that earns a retry", () => {
     // One press, one Run — and the control says so rather than staying
     // pressable and minting a second Session.
     expect(runAutomationOnTicket).toHaveBeenCalledTimes(1);
-    expect(runButton().disabled).toBe(true);
+    // Refused, and announced as such — but still focusable, so a press made
+    // from the keyboard keeps its place inside the inspection.
+    expect(runButton().getAttribute("aria-disabled")).toBe("true");
+    expect(runButton().disabled).toBe(false);
     expect(runButton().textContent).toContain("Starting");
     // The row carries the same acknowledgment, so the popover need not stay
     // open to prove the press was heard.
@@ -1004,6 +1016,13 @@ describe("the pending gate and the failure that earns a retry", () => {
       runButton().focus();
     });
     await press(runButton());
+    // Let a rendering update pass while the launch is in flight: that is when
+    // a browser drops focus from a control that is no longer focusable
+    // (the focus fixup rule). The pending Run must keep it, or the person
+    // still following the launch is indistinguishable from one who left.
+    await nextFrame();
+    expect(runButton().getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(runButton());
     await launch.resolve("started");
 
     expect(inspection()).toBeNull();

@@ -697,14 +697,24 @@ function AutomationInspectContent({
       <div className="flex justify-end">
         <Button
           size="sm"
-          className="gap-1.5"
-          disabled={launch === "pending" || stale}
+          // Pending is `aria-disabled`, never `disabled`: a browser moves focus
+          // off a focused control the moment it becomes disabled (the focus
+          // fixup rule), and focus inside this popover is the landing rule's
+          // whole evidence that the person is still following the launch.
+          // The drawing is the disabled one; the press is refused by the guard
+          // below and by the block's own gate.
+          className="gap-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          aria-disabled={launch === "pending" || undefined}
+          disabled={stale}
           // The record's name is in the accessible name and not on the face:
           // the popover's own heading says it 60px above, and a button that
           // repeated it would be the same words twice in one small surface.
           aria-label={`Run ${row.automation.name}`}
           data-testid="ticket-rail-automation-run"
-          onClick={() => onRun(chosen?.selection ?? null)}
+          onClick={() => {
+            if (launch === "pending") return;
+            onRun(chosen?.selection ?? null);
+          }}
         >
           {launch === "pending" ? (
             <Spinner aria-label="Starting" />
