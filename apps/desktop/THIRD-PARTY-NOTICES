@@ -247,9 +247,9 @@ they are listed so the index accounts for every module in the bundle.
   @vscode/ripgrep@1.18.0  MIT  [node_modules tree, unpacked from the asar]
   @vscode/ripgrep-darwin-arm64@1.18.0  MIT  [native binary, unpacked]
   @workflow/serde@4.1.0  Apache-2.0  [bundled into a chunk]
-  @xterm/addon-fit@0.12.0-beta.301  MIT  [bundled into a chunk]
-  @xterm/addon-unicode11@0.10.0-beta.301  MIT  [bundled into a chunk]
-  @xterm/xterm@6.1.0-beta.304  MIT  [bundled into a chunk]
+  @xterm/addon-fit@0.12.0-beta.336  MIT  [bundled into a chunk]
+  @xterm/addon-unicode11@0.10.0-beta.334  MIT  [bundled into a chunk]
+  @xterm/xterm@6.1.0-beta.340  MIT  [bundled into a chunk]
   acorn@8.19.0  MIT  [bundled into a chunk]
   agent-base@7.1.4  MIT  [bundled into a chunk]
   agent-base@9.0.0  MIT  [bundled into a chunk]
@@ -3889,7 +3889,7 @@ See the LICENSE file in the root of this repository.
 
 
 =========================================================================================================
-Packages: @xterm/addon-fit@0.12.0-beta.301, @xterm/addon-unicode11@0.10.0-beta.301
+Packages: @xterm/addon-fit@0.12.0-beta.336, @xterm/addon-unicode11@0.10.0-beta.334
 SPDX: MIT
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
@@ -3915,7 +3915,7 @@ THE SOFTWARE.
 
 
 =========================================================================================================
-Packages: @xterm/xterm@6.1.0-beta.304
+Packages: @xterm/xterm@6.1.0-beta.340
 SPDX: MIT
 File: LICENSE
 ---------------------------------------------------------------------------------------------------------
