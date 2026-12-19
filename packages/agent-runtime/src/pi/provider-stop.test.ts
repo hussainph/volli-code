@@ -92,8 +92,9 @@ describe("provider stop facts", () => {
     "keeps a credential that could not be had (ModelsError %s) as a typed sign-in stop",
     async (code, providerType) => {
       // Pi's own sentence for a refused refresh embeds the endpoint's body
-      // between other fields. The body's error is read out of it; a token
-      // the endpoint echoed still redacts (VC-1244).
+      // between other fields. The body's error and the status are read out
+      // of it, and nothing else around the body reaches the durable sentence;
+      // the typed provider type says what failed (VC-1244).
       const thrown = Object.assign(
         new Error(
           `OAuth refresh failed for fixture: token refresh request failed. details=Error: HTTP request failed. status=400; body={"error":"invalid_grant","refresh_token":"dummy-refresh-1244"}; stack=Error: HTTP request failed.`,
@@ -105,8 +106,7 @@ describe("provider stop facts", () => {
       expect(capture.detail(message({ errorMessage: thrown.message }))).toEqual({
         category: "auth-failed",
         providerType,
-        message:
-          "OAuth refresh failed for fixture: token refresh request failed. details=Error: HTTP request failed. status=400; body= invalid_grant",
+        message: "400 invalid_grant",
         httpStatus: null,
         retry: "not-retried",
         resetsAt: null,

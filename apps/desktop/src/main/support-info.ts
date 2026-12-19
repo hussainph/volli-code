@@ -175,7 +175,7 @@ export function describeCloudRunner(snapshot: ThisMacRunnerSnapshot | null): str
  * actually said. Never a Session id or a path: the line names the request,
  * not whose it was.
  */
-export function describeProviderFailure(failure: ProviderFailureDiagnostic): string {
+function describeProviderFailure(failure: ProviderFailureDiagnostic): string {
   const status = failure.httpStatus === null ? "" : ` ${failure.httpStatus}`;
   return `${new Date(failure.at).toISOString()} ${failure.provider}/${failure.model} ${failure.category}${status}: ${failure.raw}`;
 }

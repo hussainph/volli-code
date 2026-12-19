@@ -126,10 +126,73 @@ describe("the common diagnostic redaction boundary", () => {
     ['{"message":"say \\"}\\" twice"} later', 'say "}" twice later'],
     // A balanced span that is not JSON is prose.
     ["{oops} at the end", "{oops} at the end"],
-    // An unbalanced one is too.
-    ['{"error":{"message":"cut', '{"error":{"message":"cut'],
+    // A short SDK label with its status stays in front.
+    ['OpenAI API error 429: {"error":{"message":"slow down"}}', "OpenAI API error 429: slow down"],
   ])("reads %s as the provider's sentence", (raw, expected) => {
     expect(safeStopMessage(raw)).toBe(expected);
+  });
+
+  // The sentence is durable, so nothing around an envelope can carry the
+  // request into it (VC-1244 review).
+  it.each([
+    [
+      "a cut-off envelope",
+      '400 {"error":{"message":"bad"},"system":"You are a private system prompt for acme corp',
+      "[Provider text withheld: possible request content.]",
+      "private system prompt",
+    ],
+    [
+      "a second object after the envelope",
+      '400 {"error":{"message":"bad"}} {"q":"my private prompt"}',
+      "400 bad",
+      "my private prompt",
+    ],
+    [
+      "quoted text before the envelope",
+      'Request for prompt "tell me about my divorce" failed {"error":{"message":"bad"}}',
+      "bad",
+      "divorce",
+    ],
+    [
+      "long prose before the envelope, status kept",
+      'Request for prompt tell me about my divorce failed with 400 {"error":{"message":"bad"}}',
+      "400 bad",
+      "divorce",
+    ],
+    [
+      "an array after the envelope",
+      '400 {"error":{"message":"bad"}} ["my private prompt"]',
+      "400 bad",
+      "my private prompt",
+    ],
+    [
+      "an unbalanced object with no envelope",
+      '{"error":{"message":"cut my private prompt',
+      "[Provider text withheld: possible request content.]",
+      "my private prompt",
+    ],
+    [
+      "a complete envelope echoing its system prompt",
+      '{"error":"bad", "note": {"system": "my private prompt"}} trailing {"tools": [1]}',
+      "bad",
+      "my private prompt",
+    ],
+    [
+      "a quoted system field in prose",
+      'failed near "system": "my private prompt',
+      "[Provider text withheld: possible request content.]",
+      "my private prompt",
+    ],
+    [
+      "a quoted tools field in prose",
+      "failed near 'tools': ['my private prompt'",
+      "[Provider text withheld: possible request content.]",
+      "my private prompt",
+    ],
+  ])("keeps echoed request content out of the stop sentence: %s", (_label, raw, expected, text) => {
+    const safe = safeStopMessage(raw);
+    expect(safe).toBe(expected);
+    expect(safe).not.toContain(text);
   });
 
   it("keeps provider ids and documentation links but not keys or other URLs (VC-1244)", () => {
@@ -175,6 +238,20 @@ describe("the common diagnostic redaction boundary", () => {
     ]) {
       expect(safeStopMessage(`bad ${key}`)).toBe("bad [redacted]");
     }
+    // An id-shaped value assigned to a credential name is a credential.
+    for (const assigned of [
+      "key=call_abcdefghijklmnopqrstuvwx1234",
+      'secret: "toolu_01A09q90qw90lq917835lq9AbC"',
+      `${"padding ".repeat(10)}key: call_abcdefghijklmnopqrstuvwx1234`,
+    ]) {
+      expect(safeStopMessage(assigned)).not.toMatch(/call_abc|toolu_01/);
+    }
+    expect(
+      safeStopMessage(`${"padding ".repeat(10)}tool call_abcdefghijklmnopqrstuvwx1234`),
+    ).toContain("call_abcdefghijklmnopqrstuvwx1234");
+    expect(safeStopMessage("id: call_abcdefghijklmnopqrstuvwx1234")).toBe(
+      "id: call_abcdefghijklmnopqrstuvwx1234",
+    );
   });
 
   it.each([

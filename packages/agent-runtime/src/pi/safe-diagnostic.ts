@@ -88,12 +88,12 @@ const URL_TRAILING_PUNCTUATION = /[.,;:!?)\]'"`>]+$/;
  * `request body: missing field model` are provider sentences about a path, and
  * every one of them survives (VC-1244). What does not survive is a message
  * structure (`"role": "user"`), a quoted request field holding a value
- * (`"messages": [`, `"content": "…"`), a long
+ * (`"messages": [`, `"content": "…"`, `"system": "…"`), a long
  * quoted span, or a provider saying outright that it is echoing what it got.
  */
 const ECHOED_REQUEST = [
   /(["'])role\1\s*:\s*(["'])(?:user|assistant|system|developer|tool)\2/i,
-  /(["'])(?:messages|content|text|prompt|input|instructions|arguments)\1\s*:\s*["'[{]/i,
+  /(["'])(?:messages|content|text|prompt|input|instructions|arguments|system|tools)\1\s*:\s*["'[{]/i,
   /"(?:[^"\\]|\\.){120,}"|`[^`]{120,}`/,
   /\b(?:echoed|received|submitted|supplied)\s+(?:request|prompt|input|body)\s*:/i,
 ];
@@ -210,24 +210,52 @@ function envelopeMessage(body: Record<string, unknown>): string {
     : `Provider error (${parts.join(", ")}).`;
 }
 
+/**
+ * What may stand before an envelope in a stop sentence: an HTTP status, or a
+ * short SDK label such as `Codex error:` or `OpenAI API error 400:`. Anything
+ * longer is arbitrary prose, which can quote the request it failed on.
+ */
+const ENVELOPE_LEAD = /^[A-Za-z][\w.-]*(?: [A-Za-z][\w.-]*){0,2}(?: \d{3})?\s*:?$/;
+const HTTP_STATUS = /\b[1-5]\d{2}\b/;
+/**
+ * What may follow an envelope: a short plain note such as `(request id
+ * req_…)`. Brackets or quotes there are a second object, an array or a quoted
+ * value — possible echoed content, so the trail is dropped.
+ */
+const ENVELOPE_TRAIL = /^[^{}[\]"'`]{1,120}$/;
+/** An object opening a quoted field, as a request body or a cut-off envelope starts. */
+const OBJECT_START = /\{\s*["']/;
+
+/** The short status or label in front of an envelope, never prose. */
+function envelopeLead(lead: string): string {
+  // `503: {…}` keeps the status in front, as `503 …`: the auth and retry
+  // classifiers read it there.
+  if (/^\d{3}\s*:?$/.test(lead)) return lead.slice(0, 3);
+  if (lead.length <= 40 && ENVELOPE_LEAD.test(lead)) return lead;
+  return HTTP_STATUS.exec(lead)?.[0] ?? "";
+}
+
 /** Extract the error sentence; never retain envelopes or echoed request bodies.
  * Credential matching runs before bounding, through the VC-481 owner and the
  * shared redactor. Text that reads as an echoed request is withheld; a
- * provider naming a request path is not (VC-1244).
+ * provider naming a request path is not (VC-1244). The sentence is durable —
+ * it lands in the Session ledger and syncs — so once an envelope is found it
+ * is built from the envelope's message and a short status prefix, never from
+ * arbitrary text around it.
  */
 export function safeStopMessage(raw: string, port?: RedactionPort): string {
   raw = raw.replace(STACK_TRACE, "");
   let text = raw;
   const envelope = firstJsonObject(raw);
   if (envelope !== null) {
-    // `503: {…}` keeps the status in front, as `503 …`: the auth and retry
-    // classifiers read it there.
-    const lead = raw
-      .slice(0, envelope.start)
-      .trim()
-      .replace(/^(\d{3})\s*:$/, "$1");
+    const lead = envelopeLead(raw.slice(0, envelope.start).trim());
     const trail = raw.slice(envelope.end).trim();
-    text = [lead, envelopeMessage(envelope.value), trail].filter((part) => part !== "").join(" ");
+    text = [lead, envelopeMessage(envelope.value), ENVELOPE_TRAIL.test(trail) ? trail : ""]
+      .filter((part) => part !== "")
+      .join(" ");
+  } else if (OBJECT_START.test(raw)) {
+    // An object that never closes or never parses is a cut-off body.
+    return WITHHELD;
   }
   if (ECHOED_REQUEST.some((pattern) => pattern.test(text))) return WITHHELD;
   return scrubDiagnostic(text, port, MAX_DIAGNOSTIC_LENGTH);
@@ -283,6 +311,19 @@ function redactQuotedFields(text: string): string {
   );
 }
 
+/** `name=`, `name: ` or `"name": "` just before a run, where `name` reads as a credential. */
+const ASSIGNMENT_NAME = /([A-Za-z_][\w-]*)["']?\s*[:=]\s*["']?$/;
+
+/**
+ * Whether a run sits where a credential's value goes (`key=call_…`). The
+ * provider-id exemption reads a run's shape; an id-shaped value assigned to a
+ * credential name still redacts.
+ */
+function assignedAsCredential(text: string, offset: number): boolean {
+  const name = ASSIGNMENT_NAME.exec(text.slice(Math.max(0, offset - 64), offset))?.[1];
+  return name !== undefined && (name.toLowerCase() === "key" || isSensitiveKey(name));
+}
+
 function scrubDiagnostic(raw: string, port: RedactionPort | undefined, limit: number): string {
   const redacted = redactPayloadSecrets(
     redactQuotedFields(port === undefined ? raw : redactCredentialText(raw, port)),
@@ -295,8 +336,10 @@ function scrubDiagnostic(raw: string, port: RedactionPort | undefined, limit: nu
     .map((part, index) =>
       index % 2 === 1
         ? safeUrl(part)
-        : part.replace(OPAQUE_RUN, (run) =>
-            readsAsWords(run) || PROVIDER_ID.test(run) ? run : "[redacted]",
+        : part.replace(OPAQUE_RUN, (run: string, offset: number) =>
+            readsAsWords(run) || (PROVIDER_ID.test(run) && !assignedAsCredential(part, offset))
+              ? run
+              : "[redacted]",
           ),
     )
     .join("");

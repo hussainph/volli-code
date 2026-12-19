@@ -28,7 +28,6 @@ import {
   describeCloudRunner,
   describeLastUpdateCheck,
   describePerfStalls,
-  describeProviderFailure,
   registerSupportIpcHandlers,
   type SupportInfoDeps,
 } from "./support-info";
@@ -90,12 +89,20 @@ describe("provider failures (VC-1244)", () => {
   } as const;
 
   it("names when, which model, the category and status, then what the provider said", () => {
-    expect(describeProviderFailure(failure)).toBe(
-      '2026-01-01T00:00:00.000Z anthropic/claude-fixture bad-request 400: 400 {"error":{"message":"messages: text content blocks must be non-empty"}}',
+    const db = testDb();
+    const info = collectSupportInfo(
+      deps({
+        database: () => db,
+        providerFailures: () => [
+          failure,
+          { ...failure, category: "network", httpStatus: null, raw: "reset" },
+        ],
+      }),
     );
-    expect(
-      describeProviderFailure({ ...failure, category: "network", httpStatus: null, raw: "reset" }),
-    ).toBe("2026-01-01T00:00:00.000Z anthropic/claude-fixture network: reset");
+    expect(info.providerFailures).toEqual([
+      '2026-01-01T00:00:00.000Z anthropic/claude-fixture bad-request 400: 400 {"error":{"message":"messages: text content blocks must be non-empty"}}',
+      "2026-01-01T00:00:00.000Z anthropic/claude-fixture network: reset",
+    ]);
   });
 
   it("adds the failures line only when one failed", () => {
@@ -108,10 +115,7 @@ describe("provider failures (VC-1244)", () => {
       deps({ database: () => db, providerFailures: () => [failure, failure] }),
     );
     expect(Object.keys(info).toSorted()).toEqual([...ALLOWLIST, "providerFailures"].toSorted());
-    expect(info.providerFailures).toEqual([
-      describeProviderFailure(failure),
-      describeProviderFailure(failure),
-    ]);
+    expect(info.providerFailures).toHaveLength(2);
   });
 });
 
