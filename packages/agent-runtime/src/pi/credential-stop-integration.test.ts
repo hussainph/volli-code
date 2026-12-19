@@ -260,8 +260,9 @@ describe("subscription (OAuth) login", () => {
   it("a refresh the token endpoint refuses stops as a sign-in failure, not unknown", async () => {
     // Reproduces the stop that read `unknown` with null type and status: the
     // refused refresh's sentence embeds the endpoint's JSON body, which is
-    // read for its error (VC-1244), and no request ever reached the Messages
-    // API. Its stack, and the home-directory paths in it, are cut.
+    // read for its error and status (VC-1244), and no request ever reached
+    // the Messages API. Nothing around the body reaches the durable sentence,
+    // so the stack and the home-directory paths in it are gone with it.
     const { handle, observations } = await session({
       type: "oauth",
       access: SUBSCRIPTION_ACCESS,
@@ -279,8 +280,7 @@ describe("subscription (OAuth) login", () => {
           ...SIGN_IN_STOP.stopDetail,
           providerType: "volli.credential-refresh-failed",
           httpStatus: null,
-          message:
-            "OAuth refresh failed for anthropic: Anthropic token refresh request failed. url=[redacted URL] details=Error: HTTP request failed. status=400; url=[redacted URL] body= invalid_grant",
+          message: "400 invalid_grant",
         },
       });
       expect(attention).toMatchObject({ kind: "attention", reason: "auth" });
