@@ -652,7 +652,11 @@ export function LiquidIslandShell({
             transition={{ duration: fade }}
             onAnimationComplete={leaving ? finishLeaving : undefined}
           >
-            <span className="liquid-island-word">{shown.content.word}</span>
+            <span className="liquid-island-word">
+              {shown.content.word}
+              {/* The glint's copy of the verb is CSS-generated, so the caption's text stays one word. */}
+              <span className="liquid-island-glint" data-word={shown.content.word} />
+            </span>
             {shown.fitted.payload ? (
               <>
                 <span>{separatorFor(shown.content)}</span>

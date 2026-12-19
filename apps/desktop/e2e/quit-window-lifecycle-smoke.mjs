@@ -40,13 +40,16 @@ import {
   childHasExited,
   clickMonaco,
   createRunner,
+  exitWatchRecord,
   isMonacoEditable,
   launch,
   makeGitRepo,
   pathExists,
+  quitEndedByApp,
   readMonacoState,
   readSeededProjects,
   seedProjects,
+  settleExitWatch,
   startTerminalSession,
   waitForChildExit,
   waitUntil,
@@ -111,9 +114,17 @@ function captureElectronApplication(app, label) {
     label,
     stderr: [],
     stdout: [],
+    // Both streams, interleaved: a quit's exit line says how it ended.
+    output: [],
   };
-  child.stdout?.on("data", (chunk) => run.stdout.push(chunk.toString()));
-  child.stderr?.on("data", (chunk) => run.stderr.push(chunk.toString()));
+  child.stdout?.on("data", (chunk) => {
+    run.stdout.push(chunk.toString());
+    run.output.push(chunk.toString());
+  });
+  child.stderr?.on("data", (chunk) => {
+    run.stderr.push(chunk.toString());
+    run.output.push(chunk.toString());
+  });
   run.closePromise = new Promise((resolve) => {
     app.once("close", () => {
       run.closed = true;
@@ -348,6 +359,24 @@ async function waitForIdentify(cwd) {
   );
 }
 
+/**
+ * Whether an exited run's quit was the app's own (`quitEndedByApp`): exit 0,
+ * or its exit watch's SIGKILL of a native teardown still running 5 s after the
+ * exit call (VC-652). `logMark` is `run.output.length` when the quit began.
+ * Also returns the watch's record, which says how long the teardown lingered.
+ */
+async function quitEndedByAppRun(run, exit, logMark) {
+  const pid = run.child.pid;
+  // The exit watch writes into the profile once the process is gone.
+  await settleExitWatch(pid);
+  const ended = quitEndedByApp(
+    { kind: "natural-after-close", pid, exit, closeFailures: [] },
+    run.output.slice(logMark).join(""),
+    { userDataDir },
+  );
+  return { ended, watch: exitWatchRecord(userDataDir, pid) };
+}
+
 async function waitForProcessExit(run, label, timeout = 15000) {
   return waitForChildExit(run.child, label, { timeout });
 }
@@ -567,7 +596,9 @@ async function main() {
 
     await must(4, "Discard on app.quit exits with its socket removed", async () => {
       const dirtyBefore = (await readMonacoState(firstPage)).dirty;
+      const logMark = firstRun.output.length;
       const exit = await quitAndWait(firstRun, "accepted quit process exit");
+      const { ended, watch } = await quitEndedByAppRun(firstRun, exit, logMark);
       const socketGone = await waitUntil(
         "accepted quit socket removal",
         async () => (!(await pathExists(socketPath)) ? true : null),
@@ -577,7 +608,7 @@ async function main() {
       const choices = calls.map((call) => call.response).join("→");
       const ok =
         dirtyBefore === "true" &&
-        exit.code === 0 &&
+        ended &&
         socketGone === true &&
         calls.length === 2 &&
         calls.every(
@@ -589,7 +620,7 @@ async function main() {
         choices === "1→0";
       return {
         ok,
-        detail: `dirtyBefore=${dirtyBefore} exit=${exit.code} socketGone=${socketGone === true} dialogs=${calls.length} choices=${choices}`,
+        detail: `dirtyBefore=${dirtyBefore} exit=${exit.code} signal=${exit.signal ?? "none"} endedByApp=${ended} watch=${JSON.stringify(watch)} socketGone=${socketGone === true} dialogs=${calls.length} choices=${choices}`,
       };
     });
 
@@ -652,6 +683,7 @@ async function main() {
         // The new renderer cannot report an empty set between those operations,
         // so a green result specifically exercises the closed-window clearing
         // seam rather than being masked by the recreated renderer's boot report.
+        const logMark = secondRun.output.length;
         void secondApp
           .evaluate(
             ({ app: electronApp, BrowserWindow }, recordPath) =>
@@ -687,6 +719,10 @@ async function main() {
         } catch (error) {
           exitError = error;
         }
+        const { ended, watch } =
+          exit === null
+            ? { ended: false, watch: null }
+            : await quitEndedByAppRun(secondRun, exit, logMark);
         const snapshot = await waitUntil(
           "closed-window activation snapshot",
           async () => {
@@ -709,7 +745,7 @@ async function main() {
               );
         const closeCall = calls[0];
         const ok =
-          exit?.code === 0 &&
+          ended &&
           socketGone === true &&
           snapshot.startingWindows === 1 &&
           snapshot.afterClose === 0 &&
@@ -722,7 +758,7 @@ async function main() {
           closeCall?.detail?.includes("lifecycle.ts");
         return {
           ok,
-          detail: `windows=${snapshot.startingWindows}→${snapshot.afterClose}→${snapshot.afterActivate} exit=${exit?.code ?? "alive"} socketGone=${socketGone} dialogs=${calls.length} closeResponse=${closeCall?.response} staleQuitPrompt=${calls.length > 1} namesFile=${closeCall?.detail?.includes("lifecycle.ts")}${exitError === null ? "" : ` wait=${exitError.message}`}`,
+          detail: `windows=${snapshot.startingWindows}→${snapshot.afterClose}→${snapshot.afterActivate} exit=${exit?.code ?? "alive"} signal=${exit?.signal ?? "none"} endedByApp=${ended} watch=${JSON.stringify(watch)} socketGone=${socketGone} dialogs=${calls.length} closeResponse=${closeCall?.response} staleQuitPrompt=${calls.length > 1} namesFile=${closeCall?.detail?.includes("lifecycle.ts")}${exitError === null ? "" : ` wait=${exitError.message}`}`,
         };
       },
     );

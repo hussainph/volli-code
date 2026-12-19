@@ -283,6 +283,55 @@ function toolEvent(part: DynamicToolUIPart, key: string): ActivityEvent {
   return event("run", nativeName);
 }
 
+interface ClassifiedPart {
+  key: string;
+  toolName: string;
+  toolCallId: string;
+  state: DynamicToolUIPart["state"];
+  input: unknown;
+  toolMetadata: unknown;
+  event: ActivityEvent;
+}
+
+/**
+ * Per-part memo of {@link toolEvent}. `selectTurnActivity` runs on every streamed
+ * chunk and re-walks the whole turn; without this, every settled call's command
+ * went back through the shell tokenizer each frame. The transcript folds treat
+ * parts as immutable values (an unchanged part keeps its object identity across
+ * deltas; a changed one is a new object), so the part object is the cache key.
+ * The fields `toolEvent` reads are compared by identity as well, so an in-place
+ * edit still reclassifies. Weakly held: a dropped transcript frees its entries.
+ * Only the classification is memoised — word picking still replays transcript
+ * order on every call, so repeat avoidance is unchanged.
+ */
+const classified = new WeakMap<DynamicToolUIPart, ClassifiedPart>();
+
+function cachedToolEvent(part: DynamicToolUIPart, key: string): ActivityEvent {
+  const hit = classified.get(part);
+  if (
+    hit &&
+    hit.key === key &&
+    hit.toolName === part.toolName &&
+    hit.toolCallId === part.toolCallId &&
+    hit.state === part.state &&
+    hit.input === part.input &&
+    hit.toolMetadata === part.toolMetadata
+  ) {
+    return hit.event;
+  }
+  const event = toolEvent(part, key);
+  classified.set(part, {
+    key,
+    toolName: part.toolName,
+    toolCallId: part.toolCallId,
+    state: part.state,
+    input: part.input,
+    toolMetadata: part.toolMetadata,
+    event,
+  });
+  return event;
+}
+
 const ANNOUNCEMENT: Record<TurnActivityKind, string> = {
   reason: "Reasoning",
   read: "Reading",
@@ -418,7 +467,7 @@ export function selectTurnActivity(
       const key = `${sessionId}:${message.id}:${index}`;
       tail = null;
       if (part.type === "dynamic-tool") {
-        const event = toolEvent(
+        const event = cachedToolEvent(
           part,
           part.toolCallId ? `${sessionId}:call:${part.toolCallId}` : key,
         );

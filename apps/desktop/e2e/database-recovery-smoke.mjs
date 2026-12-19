@@ -26,7 +26,9 @@ import {
   assertProfileIsolated,
   closeAppBounded,
   createDeadline,
+  exitWatchRecord,
   launch,
+  quitEndedByApp,
   waitUntil,
   writeFakeLoginShell,
 } from "./lib/smoke-kit.mjs";
@@ -113,8 +115,11 @@ async function openApp(config, label) {
     app,
     child: app.process(),
     label,
+    userDataDir: config.userDataDir,
     stdout: "",
     stderr: "",
+    // Both streams from the first close request on: the quit's exit line.
+    quitLog: null,
     page: null,
     debuggerWaitTraced: false,
     tracePath: traceShutdown ? join(scratch, `${label.replaceAll(" ", "-")}-shutdown.jsonl`) : null,
@@ -126,9 +131,11 @@ async function openApp(config, label) {
   // Bounded log retention; neither seed nor app gets any real credentials.
   run.child.stdout?.on("data", (chunk) => {
     run.stdout = `${run.stdout}${chunk}`.slice(-24000);
+    if (run.quitLog !== null) run.quitLog = `${run.quitLog}${chunk}`.slice(-24000);
   });
   run.child.stderr?.on("data", (chunk) => {
     run.stderr = `${run.stderr}${chunk}`.slice(-24000);
+    if (run.quitLog !== null) run.quitLog = `${run.quitLog}${chunk}`.slice(-24000);
     if (!run.debuggerWaitTraced && run.stderr.includes("Waiting for the debugger to disconnect")) {
       run.debuggerWaitTraced = true;
       traceClose(run.tracePath, "debugger-disconnect-wait");
@@ -165,26 +172,34 @@ async function closeRun(run) {
   // The application allows 15s for accepted shutdown work to drain. Do not
   // SIGTERM it at smoke-kit's default 2.5s before that deadline on a busy runner.
   traceClose(run.tracePath, "quit-requested");
+  run.quitLog ??= "";
   const finishSampling = sampleStalledClose(run.child, sampleNative ? run.tracePath : null);
   let exit;
+  let endedByApp = false;
   try {
     exit = await closeAppBounded(run.app, { closeGraceMs: 20000 });
+    // Ended by the app: exit 0, or its own exit watch's SIGKILL once the native
+    // teardown outlived the 5 s bound (VC-652). Any other signal is not a clean quit.
+    endedByApp = quitEndedByApp(exit, run.quitLog, { userDataDir: run.userDataDir });
     traceClose(run.tracePath, "close-result", exit);
   } finally {
     await finishSampling();
     if (
       run.tracePath &&
       (!exit ||
-        exit.exit.code !== 0 ||
+        !endedByApp ||
         !["graceful", "already-exited", "natural-after-close"].includes(exit.kind))
     )
       console.error(
         `SHUTDOWN TRACE: ${run.label}:\n${await fs.readFile(run.tracePath, "utf8").catch((error) => `unavailable: ${error.message}`)}`,
       );
   }
-  console.log(`CLEANUP: ${run.label}: ${JSON.stringify(exit)}`);
+  // The exit watch's record (VC-652): how long Electron's native teardown
+  // lingered after the exit call, and whether the watch had to end it.
+  const watch = typeof exit.pid === "number" ? exitWatchRecord(run.userDataDir, exit.pid) : null;
+  console.log(`CLEANUP: ${run.label}: ${JSON.stringify(exit)} watch=${JSON.stringify(watch)}`);
   // Retain failed runs so the outer handler prints their stdout/stderr.
-  assert.equal(exit.exit.code, 0, `${run.label} did not quit cleanly`);
+  assert.ok(endedByApp, `${run.label} did not quit cleanly`);
   assert.ok(
     ["graceful", "already-exited", "natural-after-close"].includes(exit.kind),
     "cleanup required a forced signal",
@@ -276,10 +291,21 @@ async function expectFault(run) {
   assert.equal(boot.ok, false, "damaged profile unexpectedly booted healthy");
 }
 
-async function screenshot(run, name) {
+// VC-1256: a capture of the full healthy app costs 1.3–3.8 s on the macOS CI
+// runner, against 0.06–0.8 s for a recovery screen, and its tail crossed 5 s.
+// It gets Playwright's default budget, as every other full-app evidence
+// screenshot in the suite does. Do not tighten it back to 5 s.
+const FULL_APP_CAPTURE_TIMEOUT_MS = 30000;
+
+/**
+ * Recovery and refusal screens are cheap to capture (0.06–0.8 s on the macOS
+ * runner), so they keep a 5 s budget. A capture of the full app is not:
+ * pass {@link FULL_APP_CAPTURE_TIMEOUT_MS} for one.
+ */
+async function screenshot(run, name, { timeout = 5000 } = {}) {
   await screenshotWithTrace(
     run,
-    { path: join(scratch, `${name}.png`), timeout: 5000 },
+    { path: join(scratch, `${name}.png`), timeout },
     traceShutdown
       ? join(scratch, `${run.label.replaceAll(" ", "-")}-${name}-screenshot.jsonl`)
       : null,
@@ -585,7 +611,9 @@ async function recoveryScenario() {
       }
       await unchanged(copies);
       assert.equal(await preservedRaw(config, actionRaw), preserved);
-      await screenshot(second, "healthy-restored-bootstrap");
+      await screenshot(second, "healthy-restored-bootstrap", {
+        timeout: FULL_APP_CAPTURE_TIMEOUT_MS,
+      });
     },
   );
   await closeRun(second);

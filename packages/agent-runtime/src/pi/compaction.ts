@@ -24,7 +24,7 @@ import {
   type Session,
 } from "./harness-session";
 import { type AgentMessage } from "@earendil-works/pi-agent-core";
-import { type JsonValue } from "@earendil-works/chord";
+import { type JsonValue } from "@earendil-works/chord/json";
 import type { Api, Model, Models, Tool, Usage } from "@earendil-works/pi-ai";
 import type { SessionUsage } from "@volli/shared";
 import { prepareModelCompaction } from "./compaction-preparation";

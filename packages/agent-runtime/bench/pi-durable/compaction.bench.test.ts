@@ -8,7 +8,8 @@ import {
   hook,
   LiveDoc,
   MemoryStorage,
-  watchEvents,
+  type LiveState,
+  type TaskId,
 } from "@earendil-works/pi-durable";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
@@ -39,7 +40,11 @@ describe("VC-497 compaction parity probes", () => {
     registry.install(
       defineExtension({
         name: "fixed-summary",
-        hooks: [hook(CompactionTask, { beforeCompact: () => ({ summary: "fixture summary" }) })],
+        hooks: [
+          hook(CompactionTask, {
+            beforeCompact: () => ({ kind: "summary", summary: "fixture summary" }),
+          }),
+        ],
       }),
     );
     const harness = await Harness.open(
@@ -94,7 +99,11 @@ describe("VC-497 compaction parity probes", () => {
     registry.install(
       defineExtension({
         name: "fixed-summary",
-        hooks: [hook(CompactionTask, { beforeCompact: () => ({ summary: "background summary" }) })],
+        hooks: [
+          hook(CompactionTask, {
+            beforeCompact: () => ({ kind: "summary", summary: "background summary" }),
+          }),
+        ],
       }),
     );
     const harness = await Harness.open(
@@ -108,14 +117,26 @@ describe("VC-497 compaction parity probes", () => {
       },
       context,
     );
-    let background = 0;
+    const background = new Set<TaskId>();
     const root = await harness.root(context, {
       agent: { model: { provider: "faux", modelId: "tiny" } },
     });
-    const events = await watchEvents(harness, root.id, context);
-    events.start(async (batch) => {
-      background += batch.filter((e) => e.type === "compaction_start" && !e.blocking).length;
-    });
+    // watchEvents() is gone (pi-durable 1.5): a synchronous view observer sees
+    // every `pi.live` revision unfolded, so a status that comes and goes between
+    // two folded watch calls is still counted once per compaction task.
+    const observation = await harness.observeConversation(
+      root.id,
+      {
+        advance: (call) => {
+          if (call.kind !== "value") return;
+          const live = call.value.docs[LiveDoc.definition.kind] as LiveState | undefined;
+          for (const status of live?.compactions ?? [])
+            if (!status.blocking) background.add(status.taskId);
+        },
+        end: () => {},
+      },
+      context,
+    );
     try {
       for (let i = 0; i < 7; i++) {
         await (
@@ -124,24 +145,25 @@ describe("VC-497 compaction parity probes", () => {
         for (const status of (await harness.snapshot(LiveDoc, root.id, context))?.compactions ?? [])
           await harness.waitForTask(status.taskId, context);
       }
-      await events.stop();
-      expect(background).toBeGreaterThan(0);
+      observation.detach();
+      expect(background.size).toBeGreaterThan(0);
       expect(
         (await root.entries({}, 100, undefined, context)).items.some((e) => CompactionEntry.is(e)),
       ).toBe(true);
-      console.log(`VC497_BACKGROUND ${JSON.stringify({ compactionsStarted: background })}`);
+      console.log(`VC497_BACKGROUND ${JSON.stringify({ compactionsStarted: background.size })}`);
     } finally {
       await harness.close(context);
     }
   });
 
-  it("exposes the stock chars/4 versus model-aware estimateMessage mismatch", () => {
+  it("exposes the stock chars/3.5 versus model-aware estimateMessage mismatch", () => {
     const { model } = longContextFixture();
     const content = "你好世界，代码路径不可重复执行。".repeat(200);
     const message = { role: "user" as const, content, timestamp: 0 };
     const durable = durableEstimate(message);
     const volli = volliEstimate(message, model);
-    expect(durable).toBe(Math.ceil(content.length / 4));
+    // pi-ai 1.10's stock estimate is a uniform 3.5 characters per token.
+    expect(durable).toBe(Math.ceil(content.length / 3.5));
     expect(volli).toBeGreaterThan(durable);
     console.log(
       `VC497_ESTIMATE ${JSON.stringify({ fixture: "CJK x200", durable, volli, ratio: volli / durable })}`,

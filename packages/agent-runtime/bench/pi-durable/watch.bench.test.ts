@@ -1,19 +1,19 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { createRegistry, Harness, watchEvents } from "@earendil-works/pi-durable";
+import { ConversationTranscript, createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
 import { expect, it } from "vite-plus/test";
 import { summarize } from "../turn-to-completion/measurement.ts";
 
-it("prices raw SQLite with no watcher, watchEvents, and two Chord clients", async () => {
+it("prices raw SQLite with no watcher, one transcript client, and two Chord clients", async () => {
   const directory = await mkdtemp(join(process.cwd(), ".pi-durable-watch-"));
   const context = BACKGROUND_CONTEXT;
   const arms: Record<string, unknown> = {};
   try {
-    for (const arm of ["none", "events", "two-structural-clients"]) {
+    for (const arm of ["none", "transcript", "two-structural-clients"]) {
       const durations: number[] = [];
       let callbacks = 0;
       let opBytes = 0;
@@ -31,21 +31,29 @@ it("prices raw SQLite with no watcher, watchEvents, and two Chord clients", asyn
           agent: { model: { provider: "faux", modelId: "spike" } },
         });
         const stops: (() => Promise<unknown>)[] = [];
-        if (arm === "events") {
-          const events = await watchEvents(harness, root.id, context);
-          events.start(async (batch) => {
+        if (arm === "transcript") {
+          // pi-durable 1.5 removed watchEvents(); its documented replacement is a
+          // renderer merging the conversation view into a ConversationTranscript.
+          const transcript = new ConversationTranscript((query, limit, ctx) =>
+            root.entries(query, limit, undefined, ctx),
+          );
+          const watch = await root.watch(context);
+          transcript.merge(watch.value);
+          watch.start(async (call) => {
             if (sample >= 0) callbacks++;
-            expect(batch.length).toBeGreaterThan(0);
+            expect(call.kind).toBe("value");
+            if (call.kind === "value")
+              expect(transcript.merge(call.value).items.length).toBeGreaterThan(0);
           });
-          stops.push(() => events.stop());
+          stops.push(() => watch.stop());
         } else if (arm !== "none") {
           for (let client = 0; client < 2; client++) {
             const watch = await root.watch(context);
             expect(watch.value.conversation.id).toBe(root.id);
-            watch.start(async (_value, ops) => {
-              if (sample >= 0) {
+            watch.start(async (call) => {
+              if (call.kind === "value" && sample >= 0) {
                 callbacks++;
-                opBytes += JSON.stringify(ops).length;
+                opBytes += JSON.stringify(call.ops).length;
               }
             });
             stops.push(() => watch.stop());

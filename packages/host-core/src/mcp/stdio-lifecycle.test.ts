@@ -276,14 +276,14 @@ describe.skipIf(process.platform === "win32")("stdio MCP server lifecycle", () =
     await attachment.port.call({ ...call, toolName: "fixture_exit" }, new AbortController().signal);
     const { server, sleeper } = pids(pidFile);
     expect(await until(() => !alive(server))).toBe(true);
-    // Its transport closed with it; the helper it left is still running, in a
-    // group whose leader is gone: from now on that id is not certainly ours.
+    // Its transport closed with it, in a group whose leader is gone: from now
+    // on that id is not certainly ours, so the quit's stop signals nothing.
+    // pi-mcp (1.9+) ends what the server left when its transport closes.
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(await stopMcpServerProcessGroups(300)).toBe(0);
-    expect(alive(sleeper)).toBe(true);
-    // The attachment's own close still ends what it left, as before (VC-470).
-    await attachment.close();
     expect(await until(() => !alive(sleeper))).toBe(true);
+    // The attachment's own close afterwards is harmless.
+    await attachment.close();
   });
 
   it("ends a server's leftover helpers when the server had already exited on its own", async () => {
@@ -301,13 +301,12 @@ describe.skipIf(process.platform === "win32")("stdio MCP server lifecycle", () =
     await attachment.port.call({ ...call, toolName: "fixture_exit" }, new AbortController().signal);
     const { server, sleeper } = pids(pidFile);
     expect(await until(() => !alive(server))).toBe(true);
-    // pi-mcp signals the group only when it closes a live server: the helper
-    // is still running here.
-    expect(alive(sleeper)).toBe(true);
+    // pi-mcp (1.9+) signals the group when a server it has not closed ends on
+    // its own, so the helper goes without waiting for the attachment's close.
+    expect(await until(() => !alive(sleeper))).toBe(true);
 
     await attachment.close();
-
-    expect(await until(() => !alive(sleeper))).toBe(true);
+    expect(alive(sleeper)).toBe(false);
   });
 
   it("refuses a stdio message over the bound at once, saying so, rather than waiting out the call", async () => {

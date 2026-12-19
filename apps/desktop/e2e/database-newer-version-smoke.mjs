@@ -35,7 +35,9 @@ import {
   assertProfileIsolated,
   closeAppBounded,
   createDeadline,
+  exitWatchRecord,
   launch,
+  quitEndedByApp,
   waitUntil,
   writeFakeLoginShell,
 } from "./lib/smoke-kit.mjs";
@@ -125,6 +127,7 @@ async function openApp(config, label) {
     app,
     child: app.process(),
     label,
+    userDataDir: config.userDataDir,
     stdout: "",
     stderr: "",
     debuggerWaitTraced: false,
@@ -174,8 +177,16 @@ async function closeRun(run) {
         `SHUTDOWN TRACE: ${run.label}:\n${await fs.readFile(run.tracePath, "utf8").catch((error) => `unavailable: ${error.message}`)}`,
       );
   }
-  console.log(`CLEANUP: ${run.label}: ${JSON.stringify(exit)}`);
-  assert.equal(exit.exit.code, 0, `${run.label} did not quit cleanly`);
+  // The exit watch's record (VC-652): how long Electron's native teardown
+  // lingered after the exit call, and whether the watch had to end it.
+  const watch = typeof exit.pid === "number" ? exitWatchRecord(run.userDataDir, exit.pid) : null;
+  console.log(`CLEANUP: ${run.label}: ${JSON.stringify(exit)} watch=${JSON.stringify(watch)}`);
+  // Ended by the app: exit 0, or its own exit watch's SIGKILL once the native
+  // teardown outlived the 5 s bound. Any other signal is not a clean quit.
+  assert.ok(
+    quitEndedByApp(exit, `${run.stdout}${run.stderr}`, { userDataDir: run.userDataDir }),
+    `${run.label} did not quit cleanly`,
+  );
   assert.ok(
     ["graceful", "already-exited", "natural-after-close"].includes(exit.kind),
     "cleanup required a forced signal",
@@ -401,11 +412,16 @@ async function compatibleScenario(seedPath, head, future) {
     // A successful main-process bootstrap is not a painted renderer. Capture
     // the mounted app chrome, not the initial loading/appearance transition.
     await run.page.locator('[data-slot="chrome-bar"]').waitFor({ state: "visible", timeout: 5000 });
+    // VC-1256: a capture of the full healthy app costs 1.3–3.8 s on the macOS
+    // CI runner (the refusal screen: under 1 s), and its tail crossed 5 s. It
+    // gets Playwright's default budget, as every other full-app evidence
+    // screenshot in the suite does; this page's 8 s default would be too
+    // tight, so it is explicit. Do not tighten it back to 5 s.
     await run.page.screenshot({
       path: join(scratch, "newer-compatible-boot.png"),
       animations: "disabled",
       caret: "hide",
-      timeout: 5000,
+      timeout: 30000,
     });
   });
   await closeRun(run);
