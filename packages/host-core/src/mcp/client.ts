@@ -25,7 +25,13 @@
  * `2026-07-28` refuses the handshake. A structured UnsupportedProtocolVersion
  * refusal (-32022, data.supported) is reported as {@link McpProtocolEraError}
  * when it advertises that revision and none this client accepts. Prose alone
- * cannot identify the era. Modern discovery/calls still await pi-mcp support.
+ * cannot identify the era.
+ *
+ * pi-mcp 1.8 can speak `2026-07-28` itself: a server that rejects
+ * `initialize` is asked `server/discover`, and one that answers it connects on
+ * that revision. Volli does not use the revision yet (VC-494), so such a
+ * connection is closed and reported as {@link McpProtocolEraError}, and a
+ * failed fallback is classified by its `initialize` refusal, as before.
  *
  * STDIO SHUTDOWN. pi-mcp starts each server in its own process group and, on
  * close, ends stdin, then signals SIGTERM and SIGKILL to the whole group, so a
@@ -41,7 +47,9 @@ import {
   McpConnectionClosedError,
   McpError,
   McpHttpError,
+  McpInitializeRejectedError,
   McpTimeoutError,
+  STATELESS_PROTOCOL_VERSION,
   StdioTransport,
   StreamableHttpTransport,
   SUPPORTED_PROTOCOL_VERSIONS,
@@ -567,8 +575,11 @@ function modernOnlyHttpRefusal(bodyText: string): ModernOnlyHttpRefusal | undefi
   return { message: body["error"]["message"], data: body["error"]["data"] };
 }
 
-/** Only an initialize refusal is protocol-version negotiation, not a later HTTP error. */
-function isInitializeRequest(init: Parameters<McpFetch>[1]): boolean {
+/**
+ * Only an `initialize` refusal, or one of the `server/discover` pi-mcp sends
+ * after it, is protocol-version negotiation, not a later HTTP error.
+ */
+function isNegotiationRequest(init: Parameters<McpFetch>[1]): boolean {
   if (typeof init?.body !== "string") return false;
   let request: unknown;
   try {
@@ -579,7 +590,7 @@ function isInitializeRequest(init: Parameters<McpFetch>[1]): boolean {
   return (
     isRecord(request) &&
     request["jsonrpc"] === "2.0" &&
-    request["method"] === "initialize" &&
+    (request["method"] === "initialize" || request["method"] === "server/discover") &&
     (typeof request["id"] === "string" ||
       (typeof request["id"] === "number" && Number.isFinite(request["id"])))
   );
@@ -594,7 +605,7 @@ function isInitializeRequest(init: Parameters<McpFetch>[1]): boolean {
 function classifyHttpVersionRefusalFetch(base: McpFetch): McpFetch {
   return async (input, init) => {
     const response = await base(input, init);
-    if (response.status !== 400 || !isInitializeRequest(init)) return response;
+    if (response.status !== 400 || !isNegotiationRequest(init)) return response;
     let refusal: ModernOnlyHttpRefusal | undefined;
     try {
       refusal = modernOnlyHttpRefusal(await response.clone().text());
@@ -627,9 +638,12 @@ function refusedAsModernOnly(error: unknown): boolean {
  * else is returned unchanged, for the caller's generic sentence.
  */
 export function classifyMcpConnectionError(
-  error: unknown,
+  failure: unknown,
   server: Pick<McpServerDraft, "name" | "transport">,
 ): unknown {
+  // pi-mcp's `server/discover` fallback failed too: what Volli names is the
+  // server's answer to `initialize`, the handshake it still speaks (VC-494).
+  const error = failure instanceof McpInitializeRejectedError ? failure.rejection : failure;
   if (connectionProblemIn(error) !== null) return error;
   let current: unknown = error;
   for (let depth = 0; depth < 8 && current instanceof Error; depth += 1) {
@@ -660,8 +674,8 @@ export function classifyMcpConnectionError(
  *
  * A group id is its leader's pid, so it cannot belong to anyone else while
  * that leader runs. An id is forgotten the moment its transport closes (the
- * leader is gone; what it left behind is ended by the attachment's own close,
- * as before), and at the quit an id is signalled only when the process with
+ * leader is gone; pi-mcp signals what it left behind as that transport closes,
+ * and the attachment's own close does too), and at the quit an id is signalled only when the process with
  * that pid still has the start time recorded here ({@link ownsStdioGroup}): a
  * reused pid never matches, so nobody else's process is ever signalled.
  */
@@ -814,6 +828,11 @@ export function createMcpProtocolClientOpener(
     try {
       await client.connect(transport);
       deadline.signal.throwIfAborted();
+      // Connected only through `server/discover`: a server that speaks just
+      // the stateless revision, which Volli does not adopt yet (VC-494).
+      if (client.protocolVersion === STATELESS_PROTOCOL_VERSION) {
+        throw new McpProtocolEraError(server.name);
+      }
       credentials.onConnected?.(server);
       const group = transport instanceof StdioTransport ? transport.pid : undefined;
       if (transport instanceof StdioTransport && group !== undefined) {

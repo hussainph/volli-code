@@ -289,7 +289,7 @@ function usageOf(usage: {
  * whichever basis the fallthrough happened to pick, and a report calling a
  * guess a bill.
  *
- * All nine of the direct adapters call Pi's own `calculateCost(model, usage)`,
+ * All ten of the direct adapters call Pi's own `calculateCost(model, usage)`,
  * multiplying provider token counts by the local model catalogue. That number
  * is right about consumption and only an estimate of the invoice — most
  * sharply for subscription-backed models, where the list-price value can be
@@ -307,6 +307,7 @@ const COST_BASIS_BY_API: Record<KnownApi, CostBasis> = {
   "bedrock-converse-stream": "catalog-estimate",
   "google-generative-ai": "catalog-estimate",
   "google-vertex": "catalog-estimate",
+  "google-interactions": "catalog-estimate",
   "pi-messages": "provider-reported",
 };
 

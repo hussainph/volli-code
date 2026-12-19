@@ -46,7 +46,7 @@
     "@img/sharp-libvips-*": {
       "license": "LGPL-3.0-or-later",
       "versions": ["1.3.4", "1.3.5"],
-      "reviewedAt": "2026-12-17",
+      "reviewedAt": { "1.3.4": "2026-10-13", "1.3.5": "2026-12-17" },
       "componentElections": {
         "cairo": {
           "version": "1.18.6",

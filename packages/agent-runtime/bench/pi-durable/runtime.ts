@@ -11,9 +11,10 @@ import {
   ConversationBusy,
   createRegistry,
   Harness,
-  watchEvents,
+  LiveDoc,
   type Cursor,
   type EntryRecord,
+  type LiveState,
   type SubmissionRecord,
 } from "@earendil-works/pi-durable";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
@@ -39,7 +40,12 @@ export interface DurableSpikeOptions {
   /** New checkpoint file per Session, NEVER a legacy Pi sidecar. */
   checkpointPath(sessionId: string): string;
   probe?: SpikeToolProbe;
-  onEvents?(types: readonly string[]): void;
+  /**
+   * A revision of the root conversation's `pi.live` reached storage. Since
+   * pi-durable 1.5, streamed answers and running tool output are deferred
+   * commits that watches see before storage, so a crash probe waits for this.
+   */
+  onStoredLive?(live: LiveState): void;
 }
 
 export function createDurableSpikeRuntime(options: DurableSpikeOptions): AgentRuntime {
@@ -87,7 +93,9 @@ async function openAttachment(
         registry,
         settings: {
           toolExecution: "sequential",
-          retry: { enabled: false },
+          // Since pi-durable 1.6 a model request in flight at a crash is a failed
+          // attempt, never silently resent: one quick retry resumes the stream.
+          retry: { enabled: true, maxRetries: 1, baseDelayMs: 1 },
           compaction: { enabled: false, backgroundTokens: 0 },
         },
         env: ({ cwd }) => new NodeExecutionEnv({ cwd: cwd ?? spec.workspacePath }),
@@ -117,9 +125,27 @@ async function openAttachment(
     ) {
       throw new Error("Checkpoint's frozen tools disagree with Session birth surface");
     }
-    const events = await watchEvents(harness, root.id, context);
+    // watchEvents() is gone (pi-durable 1.5): deltas come from the conversation
+    // view's `pi.live` partial, diffed against what this attachment already sent.
+    const watch = await root.watch(context, { min: 1 });
     let closed = false;
     let failed: unknown;
+    const stored = harness.observeCommits({
+      advance: (publication) => {
+        for (const change of publication.changes)
+          if (
+            change.type === "document" &&
+            change.kind === "change" &&
+            change.conversationId === root.id &&
+            change.record.kind === LiveDoc.definition.kind
+          )
+            options.onStoredLive?.(change.value as LiveState);
+      },
+      // Close ends it `failed` ("session closed"); anything else is a real fault.
+      end: (end) => {
+        if (!closed && "error" in end) failed ??= end.error;
+      },
+    });
     const seen = new Set<string>();
     const records = () =>
       harness.commit(async () => {
@@ -151,8 +177,8 @@ async function openAttachment(
     let deliveryLine = Promise.resolve();
     const closedTurns = new Set<string>();
     const settledPartials = new Set<string>();
-    let batchInput = events.snapshot.run?.inputs[0];
-    let partialTimestamp = events.snapshot.generation?.message?.timestamp;
+    // Per partial content block: how much of its text this attachment already sent.
+    const sent = new Map<string, number>();
     const flushNow = async () => {
       const projection = await records();
       for (const observation of projection.observations) {
@@ -170,41 +196,41 @@ async function openAttachment(
       deliveryLine = deliveryLine.then(flushNow);
       return deliveryLine;
     };
-    events.start(async (batch) => {
-      options.onEvents?.(batch.map((e) => e.type));
+    watch.start(async (call) => {
+      if (call.kind !== "value") {
+        failed ??= call.error;
+        return;
+      }
+      // Track identity from this serialized value, never from newer live state.
+      // Whole-history repair may have already settled an old value's message:
+      // suppress its late deltas instead of emitting after the settled row.
+      const live = call.value.docs[LiveDoc.definition.kind] as LiveState | undefined;
+      const input = live?.run?.inputs[0];
+      const partial = live?.generation?.message;
       deliveryLine = deliveryLine.then(async () => {
-        // Track identity from this serialized batch, never from newer live state.
-        // Whole-history repair may have already settled an old batch's message:
-        // suppress its late deltas instead of emitting after the settled row.
-        for (const event of batch) {
-          if (event.type === "snapshot") {
-            batchInput = event.run?.inputs[0];
-            partialTimestamp = event.generation?.message?.timestamp;
-          } else if (event.type === "run_start") batchInput = event.inputs[0];
-          else if (event.type === "message_start" && event.message.role === "assistant")
-            partialTimestamp = event.message.timestamp;
-          else if (
-            event.type === "message_update" &&
-            batchInput !== undefined &&
-            partialTimestamp !== undefined
-          ) {
-            const turnId = turnIdFor(spec.identity.sessionId, batchInput);
-            if (closedTurns.has(turnId) || settledPartials.has(`${turnId}:${partialTimestamp}`))
-              continue;
-            for (const change of event.changes)
-              if (change.type === "text_delta" || change.type === "thinking_delta") {
-                await spec.observer({
-                  kind: "delta",
-                  turnId,
-                  channel: change.type === "text_delta" ? "text" : "reasoning",
-                  text: change.delta,
-                });
-              }
-          } else if (event.type === "message_end") partialTimestamp = undefined;
-          else if (event.type === "run_end") {
-            batchInput = undefined;
-            partialTimestamp = undefined;
-          }
+        if (input !== undefined && partial?.role === "assistant") {
+          const turnId = turnIdFor(spec.identity.sessionId, input);
+          const message = `${turnId}:${partial.timestamp}`;
+          if (!closedTurns.has(turnId) && !settledPartials.has(message))
+            for (const [index, block] of partial.content.entries()) {
+              const text =
+                block.type === "text"
+                  ? block.text
+                  : block.type === "thinking"
+                    ? block.thinking
+                    : undefined;
+              if (text === undefined) continue;
+              const key = `${message}:${index}`;
+              const from = sent.get(key) ?? 0;
+              if (text.length <= from) continue;
+              sent.set(key, text.length);
+              await spec.observer({
+                kind: "delta",
+                turnId,
+                channel: block.type === "text" ? "text" : "reasoning",
+                text: text.slice(from),
+              });
+            }
         }
         await flushNow();
       });
@@ -300,7 +326,8 @@ async function openAttachment(
         if (closed) return;
         closed = true;
         try {
-          await events.stop();
+          stored.detach();
+          await watch.stop();
           await harness.close(context);
         } finally {
           owners.delete(path);

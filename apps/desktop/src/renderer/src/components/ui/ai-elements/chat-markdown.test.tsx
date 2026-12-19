@@ -110,6 +110,25 @@ describe("chat markdown overrides", () => {
     expect(html).not.toContain("Image blocked");
   });
 
+  /*
+   * The allowlist is the point: the carry past rehype-harden must not have
+   * opened a door for any other scheme. Both Markdown and raw-HTML images go
+   * through the same chain.
+   */
+  it.each([
+    ["file", "file:///etc/passwd"],
+    ["javascript", "javascript:alert(1)"],
+    ["non-image data", "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=="],
+    ["unknown custom scheme", "volli-evil://payload/0"],
+  ])("never renders an image with a %s src", (_label, src) => {
+    for (const source of [`![x](${src})`, `<img src="${src}" alt="x">`]) {
+      const html = render(source);
+      expect(html).not.toContain("<img");
+      expect(html).not.toContain(src);
+      expect(html).toContain("Image blocked");
+    }
+  });
+
   it("still declines a remote image after the sanitizer was widened", () => {
     // Widening `protocols.src` must not have re-opened the network: `https` was
     // always allowed through sanitization, and the refusal is ours.

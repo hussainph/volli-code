@@ -472,15 +472,27 @@ async function tick(ms: number): Promise<void> {
   });
 }
 
+/**
+ * jsdom's rendering frame is one shared timer on the global clock. Dropped
+ * while still fake, it stays "scheduled" and no later requestAnimationFrame in
+ * this file fires. So unmount while the clock is fake (a mounted tree keeps
+ * re-arming it), drain what that queued, and only then go real.
+ */
+async function leaveFakeTimers(): Promise<void> {
+  await act(async () => root?.unmount());
+  root = null;
+  for (let i = 0; i < 10 && vi.getTimerCount() > 0; i++)
+    await act(async () => vi.runOnlyPendingTimers());
+  vi.useRealTimers();
+}
+
 describe("the peek on the left bands (VC-30)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(NOW);
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  afterEach(leaveFakeTimers);
 
   it("shows Active for a new row and removes the group only after its quiet window", async () => {
     seedSessions([]);
@@ -761,9 +773,7 @@ describe("the Previous band's cap (VC-116)", () => {
     vi.setSystemTime(NOW);
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  afterEach(leaveFakeTimers);
 
   /** `count` ticketless chats, all past the quiet window, newest first: `c0`… */
   const seedPastChats = (count: number): void =>

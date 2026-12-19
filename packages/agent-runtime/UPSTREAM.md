@@ -6,7 +6,7 @@ Pi, consumed from npm.
 - Repository: https://github.com/earendil-works/pi
 - Previously `badlogic/pi-mono`, published under the `@mariozechner/*` npm scope.
   Both are stale — the current packages are `@earendil-works/*`.
-- Pinned releases: `pi-agent-core`, `pi-ai` and `pi-codemode` at `1.7.0`.
+- Pinned releases: `pi-agent-core`, `pi-ai` and `pi-codemode` at `1.10.0`.
   Keep these aligned on every bump.
 - Node floor: `>=22.19.0`. ESM only.
 
@@ -14,12 +14,12 @@ Pi, consumed from npm.
 
 Direct dependencies, pinned exactly:
 
-- `@earendil-works/pi-agent-core` `1.7.0` — only `Agent`, the agent loop
+- `@earendil-works/pi-agent-core` `1.10.0` — only `Agent`, the agent loop
   (including `runToolCall`) and their types. The removed harness is owned
   locally; see `src/pi/vendor/pi-harness/README.md`.
-- `@earendil-works/pi-ai` `1.7.0` — model catalog, provider streams, and
+- `@earendil-works/pi-ai` `1.10.0` — model catalog, provider streams, and
   message types
-- `@earendil-works/pi-codemode` `1.7.0` (VC-471) — the Code Mode sandbox: a
+- `@earendil-works/pi-codemode` `1.10.0` (VC-471) — the Code Mode sandbox: a
   QuickJS VM (WebAssembly, from its one dependency `quickjs-wasi` 3.6.2, MIT) in
   a worker per run, whose only capability is calling the tools it is handed.
   Standalone: no Pi dependency and no Pi extension API. Used through
@@ -29,18 +29,18 @@ Direct dependencies, pinned exactly:
   `pi-agent-core`. Volli's layer over it is `src/codemode/`.
 
 `@earendil-works/chord` and `@earendil-works/pi-telemetry` are now direct,
-exact-pinned `1.7.0` dependencies for the owned compatibility modules.
+exact-pinned `1.10.0` dependencies for the owned compatibility modules.
 Cancellation uses chord's `Context`, `BACKGROUND_CONTEXT` and `withAbortSignal`
 (`/context`); `JsonValue` comes from `/json` since Chord 1.5.1 made v2 its root.
 Telemetry remains a no-op in this embedding: no exporter or network code is
-added. `diff@8.0.4` and `typebox@1.3.27` are exact baseline dependencies of the
+added. `diff@8.0.4` and `typebox@1.4.4` are exact baseline dependencies of the
 copied edit/tool contracts. The coding-agent TUI, client and protocol packages
-remain absent. `@earendil-works/pi-durable@1.0.0` remains a development-only benchmark
-dependency, not an executor: the VC-497 spike in `bench/pi-durable` is written
-against 1.0.0 (`watchEvents`, untagged tool and compaction results), which
-1.5–1.6.1 removed or reshaped. A scoped override keeps that one package on
-Chord 1.5.0, since Chord 1.7's root no longer exports the `copyJson` and
-`replicatedState` it imports. Desktop and host-core exact-pin `pi-mcp@1.7.0`.
+remain absent. `@earendil-works/pi-durable@1.10.0` remains a development-only benchmark
+dependency, not an executor: the VC-497 spike in `bench/pi-durable` follows the
+conversation view's `pi.live` for streamed deltas (1.5 removed `watchEvents`),
+returns tool `output`, tagged compaction results, and takes crash checkpoints
+from stored commits (`observeCommits`), since progress commits are deferred and
+watches see them before storage. Desktop and host-core exact-pin `pi-mcp@1.10.0`.
 
 ## Process sandbox runtime
 
@@ -76,7 +76,7 @@ path; and record any policy or API divergence here before bumping the pin.
 One Pi patch is declared in `pnpm-workspace.yaml` and stored in
 `patches/` at the repo root:
 
-- `@earendil-works/pi-codemode@1.7.0` — retains configurable
+- `@earendil-works/pi-codemode@1.10.0` — retains configurable
   `maxOutputChars` and `maxCallChars`. Upstream added fixed output caps in
   1.0.1, but they do not replace Volli's lower per-run limit or its call,
   return-value and error bounds. Host/VM bounds
@@ -359,6 +359,41 @@ Chord and telemetry. This is the published release, not upstream main.
 - **Replay:** the owned 0.99.2 harness and sidecar codecs remain the source of
   compatibility, not a new upstream harness. Frozen-surface baseline fixtures
   are not regenerated. No model-catalog entry for Fable 5.2 is added here.
+
+## The 1.10 bump (VC-1281)
+
+Audited the changelogs for 1.8.0 through 1.10.0 of
+[AI](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/CHANGELOG.md),
+[agent-core](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/CHANGELOG.md),
+[codemode](https://github.com/earendil-works/pi/blob/v1.10.0/packages/codemode/CHANGELOG.md)
+and [MCP](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/CHANGELOG.md),
+plus a diff of the published codemode tarballs. Upstream's unreleased changes
+(`missingToolError`, the `User-Agent` client token) are not in 1.10.0.
+
+- **Agent core:** no changes in 1.8 through 1.10.
+- **AI:** `openrouter-images` is now OpenRouter's `/images` endpoint and the
+  chat-completions image API is `openrouter-chat-images` (1.8); Volli names
+  neither. The new `google-interactions` API (Google AI Ultra, not in
+  `builtinProviders()`) prices with `calculateCost`, so `transcript.ts` files it
+  as a catalog estimate. The catalog drops Claude Sonnet 4.5, so
+  `provider-images.test.ts` pins the 100-image limit through Haiku 4.5. The
+  `claudeCodeToolNames` default keeps Claude Code's names, as before.
+- **Code Mode:** declaration rendering is unchanged (1.9 only adds
+  `describeToolOutput` beside it), so frozen declarations keep their bytes. The
+  patch re-applies with one hunk re-anchored. Behaviour changes reach scripts,
+  not the frozen surface: a member that differs from exactly one tool only in
+  case and punctuation calls it (`tools.Bash`), a namespace can be written as a
+  member (`tools.mcp.radius.list()`), a script's own `const tools` no longer
+  fails to parse, and a missing member points to `ALL_TOOLS` (Volli declares no
+  `api`). Pending namespaces (1.10) post through the same `call` bridge, so
+  `maxCallChars` bounds them; Volli passes none.
+- **MCP:** 1.8 adds the stateless `2026-07-28` revision: a server that rejects
+  `initialize` is asked `server/discover` and may connect on it. Adopting the
+  revision is VC-494, so `client.ts` closes such a connection as
+  `McpProtocolEraError` and classifies a failed fallback by its `initialize`
+  refusal, keeping 1.7's outcomes. 1.9 ends a stdio server's process group when
+  the server exits on its own, so a helper it leaves goes at once rather than at
+  the attachment's close. cross-spawn is 7.1.2 (GHSA-ghv9-86vm-4v8m).
 
 ## The 1.7 bump (VC-1265)
 

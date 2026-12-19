@@ -22,7 +22,7 @@ export async function proveEngineProjection(
   const attachmentId = "attachment-497";
   const venue = { kind: "local" as const, id: "fixture-machine" };
   const provenance: SessionEventProvenance = {
-    source: { kind: "adapter", id: "pi", detail: { spike: "pi-durable-1.0.0" } },
+    source: { kind: "adapter", id: "pi", detail: { spike: "pi-durable-1.10.0" } },
     venue,
   };
   await engine.createSession({
