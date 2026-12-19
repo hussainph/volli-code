@@ -38,6 +38,9 @@ Volli Cloud guides (`runners/`, `cloud/`) are `draft: true` while the
 out of the build, the sidebar, `/llms.txt` and the sitemap, and
 `check:docs` fails if one is published. To publish them, remove `draft`,
 list them in `src/data/navigation.ts`, and drop them from the draft checks.
+`check:docs` also rejects any published page whose text mentions Volli Cloud,
+and every one of these pages does, so publishing them means changing that
+check in `scripts/check-docs.mjs` too.
 
 To rename or move a page, add its old route, trailing-slash form, and `.md`
 mirror to `public/_redirects`. Cloudflare Pages serves those as 301s. Astro's

@@ -15,9 +15,10 @@ The preview is invite-only. Without it, or signed out, Volli works exactly as
 it does today, on this Mac alone.
 
 <Aside type="note">
-  Volli Cloud controls appear only when the build offers the preview. In a
-  canary build, turn on **Settings → Experimental → Volli Cloud
-  (unstable)**. Release builds have no Experimental page.
+  Volli Cloud controls appear only when the **Volli Cloud (unstable)** flag is
+  on. It is off by default on every build. To turn it on, open **Settings →
+  Experimental** and switch on **Volli Cloud (unstable)**; **Security notes**
+  beside the switch links to the Volli Cloud threat model.
 </Aside>
 
 ## Two kinds of launch
@@ -27,7 +28,7 @@ a running window.
 
 | Launch | Board | When |
 | --- | --- | --- |
-| Local | Your projects on this Mac, from this Mac's database | Signed out, waitlisted, or the preview is off |
+| Local | Your projects on this Mac, from this Mac's database | Signed out, waitlisted, or the Volli Cloud flag is off |
 | Volli Cloud | The selected Workspace's projects | Signed in with preview access, after a restart |
 
 Signing in does not change your local projects. It saves the sign-in and
@@ -48,9 +49,9 @@ tickets and Sessions stay here. These controls are absent:
 - the Workspace menu at the top of the rail;
 - **Settings → Runners** and **Settings → Workspace**.
 
-A release build also starts locally when it cannot confirm your preview access
-within about two seconds of launch: offline, too slow, or no longer granted.
-You get your unchanged local board rather than a stale cloud one.
+With the Volli Cloud flag off, **Settings → Account** is absent too, and
+Volli does not contact Volli Cloud. The next launch is local even if you
+signed in on an earlier one.
 
 ## What stays on this Mac
 

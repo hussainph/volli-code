@@ -15,7 +15,9 @@ There is no **Automatic triggers** switch in Volli Cloud. Arming a column or
 a schedule turns on its automatic starts for the whole Workspace. Each
 arming records who armed it and on which runner, and everyone sees both.
 
-You can arm only on one of your own runners, and only while it is online.
+You can arm only on one of your own runners, and only while it is online or
+degraded. The **Runner** list shows other states beside the name, such as
+**· asleep**, and you cannot pick those runners.
 A teammate's runner never appears in your list.
 
 ### Arm a column
@@ -67,8 +69,9 @@ awake. The Run then waits for the armer's runner instead of being skipped.
 
 - A waiting Run shows **Waiting for** the runner, with **(asleep)** or
   **(offline)**, in the Run notice or in the panel at the bottom of the
-  window. **Cancel** withdraws it before the runner picks it up; any Member
-  can cancel.
+  window. When Volli knows when the runner went offline, it reads, for
+  example, **(offline since 09:30)**. **Cancel** withdraws it before the
+  runner picks it up; any Member can cancel.
 - A schedule keeps at most one waiting Run. If more occurrences come due
   while it waits, the Run moves to the latest one and the missed occurrences
   become one **Skipped** row with a count. A weekend asleep is one skipped
