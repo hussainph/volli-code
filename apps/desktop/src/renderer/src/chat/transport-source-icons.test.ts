@@ -5,9 +5,22 @@ import type { SourceIconsSnapshot } from "@volli/shared";
 import { createSessionRpcClient, type SessionRpcClient } from "@renderer/lib/session-rpc-ipc-link";
 import { sessionDoorFor } from "./transport";
 
+type WatchSubscribe = SessionRpcClient["sourceIcons"]["watch"]["subscribe"];
+/**
+ * The callback overload of `.subscribe()`, the one the door uses. tRPC 11.36
+ * added an async-iterator overload beside it, which a hand-written fake need
+ * not implement.
+ */
+type CallbackSubscribe = WatchSubscribe extends {
+  (...args: infer Args): infer Result;
+  (...args: infer _IteratorArgs): infer _IteratorResult;
+}
+  ? (...args: Args) => Result
+  : never;
+
 const state = vi.hoisted(() => ({
   client: null as SessionRpcClient | null,
-  subscribe: null as SessionRpcClient["sourceIcons"]["watch"]["subscribe"] | null,
+  subscribe: null as CallbackSubscribe | null,
   cloud: false,
   remote: false,
 }));
@@ -124,7 +137,7 @@ describe("source icon subscription adapter through the actual generic IPC client
   });
 
   it("ignores late data and errors after cancellation, and data after ownership changes", async () => {
-    let callbacks: Parameters<SessionRpcClient["sourceIcons"]["watch"]["subscribe"]>[1];
+    let callbacks: Parameters<CallbackSubscribe>[1];
     const unsubscribe = vi.fn();
     state.subscribe = (_input, handlers) => {
       callbacks = handlers;

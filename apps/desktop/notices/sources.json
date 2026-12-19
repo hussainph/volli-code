@@ -16,7 +16,7 @@
   "platformNative": [
     {
       "name": "@img/sharp-darwin-arm64",
-      "version": "0.35.5",
+      "version": "0.35.6",
       "spdx": "Apache-2.0",
       "note": [
         "sharp's native addon for macOS arm64. electron-builder ships and unpacks the",
@@ -32,7 +32,7 @@
     },
     {
       "name": "@img/sharp-libvips-darwin-arm64",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "spdx": "LGPL-3.0-or-later",
       "note": [
         "The prebuilt libvips-cpp dylib sharp's addon loads, shipped and unpacked with it.",

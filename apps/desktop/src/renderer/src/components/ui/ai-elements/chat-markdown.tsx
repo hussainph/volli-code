@@ -108,14 +108,26 @@ export const chatRehypePlugins: RehypePlugins = sanitizedRehypePlugins();
  * follows it, because "after sanitization" is the property that matters and the
  * only one this function can promise.
  *
+ * `appImageSchemes` names the image sources the app itself resolves
+ * (`volli-blob:` in chat, `volli-preview:` in the Preview). The hardening step
+ * admits only http(s), data and blob images since rehype-harden 1.1.12, with no
+ * option to widen it, so {@link carryAppImagesPastHarden} carries those sources
+ * across it. Each is still judged by its `img` component.
+ *
  * A caller passing nothing gets the chat chain, which is how {@link chatRehypePlugins}
  * is defined — there is one derivation of the widened schema, not two.
  */
 export function sanitizedRehypePlugins(
   extras: readonly RehypePlugins[number][] = [],
+  appImageSchemes: readonly string[] = [`${BLOB_URL_SCHEME}:`],
 ): RehypePlugins {
   const chain: RehypePlugins = [];
   for (const [name, pluggable] of Object.entries(defaultRehypePlugins)) {
+    if (name === "harden") {
+      const carry = carryAppImagesPastHarden(appImageSchemes);
+      chain.push(carry.before, pluggable, carry.after);
+      continue;
+    }
     if (name !== "sanitize" || !Array.isArray(pluggable)) {
       chain.push(pluggable);
       continue;
@@ -134,6 +146,72 @@ export function sanitizedRehypePlugins(
     chain.push(...extras);
   }
   return chain;
+}
+
+/** As much of a hast node as the carry pass reads. */
+interface CarriedHastNode {
+  type?: string;
+  tagName?: string;
+  properties?: Record<string, unknown>;
+  children?: CarriedHastNode[];
+}
+
+/**
+ * A pair of rehype plugins either side of Streamdown's hardening step that
+ * carry app-scheme image sources across it unchanged.
+ *
+ * `before` swaps each such `img` src for an https stand-in the hardener keeps,
+ * and `after` swaps it back. Streamdown does the same for its own
+ * incomplete-image placeholder. The stand-in holds a random per-run nonce, so
+ * text in a message cannot forge one and be restored as a source it never
+ * held. Everything else, including every other image, goes through the
+ * hardener as before. The originals are keyed by the file being processed, so
+ * concurrent renders never mix.
+ */
+function carryAppImagesPastHarden(schemes: readonly string[]): {
+  before: RehypePlugins[number];
+  after: RehypePlugins[number];
+} {
+  const carried = new WeakMap<object, { prefix: string; sources: string[] }>();
+  const isAppImage = (src: unknown): src is string =>
+    typeof src === "string" &&
+    schemes.some((scheme) => src.slice(0, scheme.length).toLowerCase() === scheme.toLowerCase());
+  const walk = (node: CarriedHastNode, visit: (img: Record<string, unknown>) => void) => {
+    if (node.type === "element" && node.tagName === "img" && node.properties) {
+      visit(node.properties);
+    }
+    for (const child of node.children ?? []) walk(child, visit);
+  };
+  const before = () => (tree: CarriedHastNode, file: object) => {
+    // getRandomValues, not randomUUID: it needs no secure context.
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+    const prefix = `https://app-image.invalid/${nonce}/`;
+    const sources: string[] = [];
+    walk(tree, (properties) => {
+      const src = properties["src"];
+      if (!isAppImage(src)) return;
+      properties["src"] = `${prefix}${String(sources.length)}`;
+      sources.push(src);
+    });
+    if (sources.length > 0) carried.set(file, { prefix, sources });
+  };
+  const after = () => (tree: CarriedHastNode, file: object) => {
+    const entry = carried.get(file);
+    if (entry === undefined) return;
+    carried.delete(file);
+    walk(tree, (properties) => {
+      const src = properties["src"];
+      if (typeof src !== "string" || !src.startsWith(entry.prefix)) return;
+      const original = entry.sources[Number(src.slice(entry.prefix.length))];
+      if (original !== undefined) properties["src"] = original;
+    });
+  };
+  return {
+    before: before as RehypePlugins[number],
+    after: after as RehypePlugins[number],
+  };
 }
 
 const FileMentionContext = React.createContext<((path: string) => void) | null>(null);

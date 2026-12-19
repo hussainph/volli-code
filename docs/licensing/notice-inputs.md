@@ -16,10 +16,10 @@ The reasoning, and the questions still open, are in `dependency-license-review.m
 
 ## 1. LGPL — libvips, shipped inside the desktop app
 
-Package: `@img/sharp-libvips-darwin-arm64@1.3.4`  
+Package: `@img/sharp-libvips-darwin-arm64@1.3.5`  
 SPDX: `LGPL-3.0-or-later`  
 Upstream: https://github.com/lovell/sharp-libvips.git  
-Payload: `./lib/libvips-cpp.8.18.7.dylib`, loaded at run time by `@img/sharp-darwin-arm64`'s native addon.
+Payload: `./lib/libvips-cpp.8.18.8.dylib`, loaded at run time by `@img/sharp-darwin-arm64`'s native addon.
 
 ### 1a. Notice text (LGPLv3 sections 4(a) and 4(c))
 
@@ -138,31 +138,31 @@ Also stated by the README:
 
 | Component | Version |
 | --- | --- |
-| aom | 3.15.1 |
-| archive | 3.8.9 |
+| aom | 3.15.3 |
+| archive | 3.8.11 |
 | cairo | 1.18.6 |
 | cgif | 0.5.4 |
 | exif | 0.6.26 |
-| expat | 2.8.5 |
-| ffi | 3.8.0 |
-| fontconfig | 2.18.3 |
-| freetype | 2.14.3 |
-| fribidi | 1.0.17 |
-| glib | 2.90.0 |
-| harfbuzz | 14.5.0 |
-| heif | 1.23.5 |
+| expat | 2.11.0 |
+| ffi | 3.8.2 |
+| fontconfig | 2.18.4 |
+| freetype | 2.15.0 |
+| fribidi | 1.0.18 |
+| glib | 2.91.0 |
+| harfbuzz | 15.2.0 |
+| heif | 1.23.7 |
 | highway | 1.4.0 |
 | imagequant | 2.4.1 |
-| lcms | 2.19.1 |
+| lcms | 2.20 |
 | mozjpeg | 0826579 |
 | pango | 1.58.2 |
 | pixman | 0.46.4 |
-| png | 1.6.58 |
+| png | 1.6.59 |
 | proxy-libintl | 0.5 |
-| rsvg | 2.63.2 |
+| rsvg | 2.63.4 |
 | tiff | 4.7.2 |
 | uhdr | 2.0.2 |
-| vips | 8.18.7 |
+| vips | 8.18.8 |
 | webp | 1.6.0 |
 | xml2 | 2.15.4 |
 | zlib-ng | 2.3.3 |

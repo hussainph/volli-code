@@ -61,6 +61,21 @@ describe("chat markdown overrides", () => {
     expect(render(`![shot](${blobUrl(hash)})`)).toContain(`src="${blobUrl(hash)}"`);
   });
 
+  /*
+   * rehype-harden 1.1.12 blocks every image scheme but http(s), data and blob,
+   * so the chain carries `volli-blob:` across it under a per-run https stand-in
+   * (VC-1282). A message that writes the stand-in's shape itself must not be
+   * restored to an attachment it never named.
+   */
+  it("restores only the attachment images it carried past the hardener", () => {
+    const hash = "b".repeat(64);
+    const forged = "https://app-image.invalid/00000000-0000-4000-8000-000000000000/0";
+    const html = render(`![shot](${blobUrl(hash)}) ![forged](${forged})`);
+    expect(html).toContain(`src="${blobUrl(hash)}"`);
+    expect(html.match(/volli-blob:/g)).toHaveLength(1);
+    expect(html).not.toContain("app-image.invalid");
+  });
+
   it("renders an inline data image", () => {
     const src = "data:image/png;base64,iVBORw0KGgo=";
     expect(render(`![dot](${src})`)).toContain(`src="${src}"`);
@@ -93,6 +108,25 @@ describe("chat markdown overrides", () => {
     const html = renderToStaticMarkup(<ReasoningBody>{`![shot](${blobUrl(hash)})`}</ReasoningBody>);
     expect(html).toContain(`src="${blobUrl(hash)}"`);
     expect(html).not.toContain("Image blocked");
+  });
+
+  /*
+   * The allowlist is the point: the carry past rehype-harden must not have
+   * opened a door for any other scheme. Both Markdown and raw-HTML images go
+   * through the same chain.
+   */
+  it.each([
+    ["file", "file:///etc/passwd"],
+    ["javascript", "javascript:alert(1)"],
+    ["non-image data", "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=="],
+    ["unknown custom scheme", "volli-evil://payload/0"],
+  ])("never renders an image with a %s src", (_label, src) => {
+    for (const source of [`![x](${src})`, `<img src="${src}" alt="x">`]) {
+      const html = render(source);
+      expect(html).not.toContain("<img");
+      expect(html).not.toContain(src);
+      expect(html).toContain("Image blocked");
+    }
   });
 
   it("still declines a remote image after the sanitizer was widened", () => {

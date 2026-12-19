@@ -8,7 +8,7 @@
 # macOS will load it.
 #
 #     ./relink-libvips.sh --app "/Applications/Volli Code.app" \
-#                         --dylib ~/build/libvips-cpp.8.18.7.dylib
+#                         --dylib ~/build/libvips-cpp.8.18.8.dylib
 #
 #     ./relink-libvips.sh --app "/Applications/Volli Code.app" --verify
 #
