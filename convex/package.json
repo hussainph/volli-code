@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@volli/shared": "workspace:*",
-    "convex": "1.51.2"
+    "convex": "1.52.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",

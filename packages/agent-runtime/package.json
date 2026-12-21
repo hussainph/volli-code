@@ -49,14 +49,14 @@
     "@earendil-works/pi-telemetry": "1.10.0",
     "@mozilla/readability": "^0.6.0",
     "@volli/shared": "workspace:*",
-    "acorn": "8.19.0",
+    "acorn": "8.19.2",
     "diff": "8.0.4",
     "gpt-tokenizer": "^4.1.2",
     "jsdom": "^31.3.0",
     "proper-lockfile": "4.1.2",
     "sharp": "0.35.6",
     "turndown": "^7.2.5",
-    "typebox": "1.4.9"
+    "typebox": "1.4.10"
   },
   "devDependencies": {
     "@earendil-works/pi-durable": "1.10.0",
