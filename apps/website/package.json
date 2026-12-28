@@ -20,25 +20,25 @@
     "og:check": "node scripts/generate-og-image.mjs --check"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.10",
+    "@astrojs/react": "^7.1.11",
     "@fontsource-variable/geist-mono": "5.3.1",
     "@fontsource-variable/mona-sans": "5.3.1",
     "@paper-design/shaders": "0.0.84",
     "@volli/font-notices": "workspace:*",
     "@volli/shared": "workspace:*",
-    "astro": "7.5.0",
+    "astro": "7.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@astrojs/sitemap": "3.7.7",
+    "@astrojs/sitemap": "3.7.8",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "playwright-core": "^1.66.0",
     "sharp": "0.35.6",
     "typescript": "6.0.3",
     "vite-plus": "catalog:",
-    "wrangler": "4.173.1"
+    "wrangler": "4.177.0"
   }
 }
